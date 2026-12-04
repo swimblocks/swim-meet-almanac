@@ -1,0 +1,50 @@
+# Checks the API definition in api/ with the org's reusable API workflow: buf lint, format
+# and breaking, api-linter, and that the generated files are current. The Python client is
+# tested by ci.yml, with the rest of the uv workspace; the TypeScript client typechecks here.
+#
+# Called at the branch of swimblocks/.github#104 until it merges; then both refs become main.
+# Spectral (the AEP OpenAPI linter) is off until the OpenAPI document is post-processed to
+# the AEP conventions: openapi-documents is left empty.
+name: API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "api/**"
+      - ".github/workflows/api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    uses: swimblocks/.github/.github/workflows/reusable-api-ci.yml@64-reusable-api-workflow
+    with:
+      working-directory: api
+      proto-root: .
+      proto-files: >-
+        swimblocks/almanac/v1/activity.proto swimblocks/almanac/v1/almanac_service.proto
+        swimblocks/almanac/v1/meet.proto swimblocks/almanac/v1/refresh.proto
+        swimblocks/almanac/v1/source.proto
+      # generate.sh needs uv for the Python code; the workflow provides Go and Node.
+      generate-command: pip install --quiet uv==0.12.0 && ./generate.sh
+      tools-ref: 64-reusable-api-workflow
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/typescript/package-lock.json
+      - name: TypeScript client typechecks
+        run: |
+          npm ci --prefix api/typescript --no-audit --no-fund
+          npm run --prefix api/typescript typecheck

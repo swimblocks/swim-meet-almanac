@@ -1,0 +1,32 @@
+# The uv workspace for the Python areas: the collector now, and one package per connector
+# as they arrive (docs/design/0001-initial-design.md, "How the collector is laid out").
+
+[tool.uv.workspace]
+members = ["collector"]
+
+[tool.uv.sources]
+almanac-collector = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "almanac-collector",
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["collector/tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "EXE", "F", "I", "W"]  # pycodestyle errors, shebangs, pyflakes, isort, warnings
+ignore = [
+    "E501",  # line-too-long: URLs and long strings are sometimes unavoidable
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["almanac_collector"]

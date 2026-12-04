@@ -1,0 +1,18 @@
+.venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+.superpowers/
+
+# Crawl output and run state. Never committed — see AGENTS.md.
+state/
+site/
+out/
+new_files/
+*.tar.gz

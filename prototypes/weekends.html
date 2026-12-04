@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meets by weekend — Swim Meet Almanac (prototype)</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<header class="app-header">
+  <a class="brand" href="index.html">Swim Meet Almanac <small>2026–27 season</small></a>
+  <nav><a href="weekends.html">Weekends</a><a href="changes.html">Recently changed</a><a href="#">Coverage</a><a href="#">Data</a></nav>
+</header>
+<main>
+  <div class="prototype-banner">Prototype. All clubs, pools and meets are fictional. Search works; the filters are for show. See <a href="README.md">README.md</a>.</div>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search meets, clubs, pools…">
+    <select aria-label="Province"><option>All provinces</option><option>Ontario</option></select>
+    <select aria-label="Course"><option>Any course</option><option>SCM</option><option>LCM</option></select>
+    <select aria-label="Status"><option>Any status</option><option>Planned</option><option>Listed</option><option>Sanctioned</option></select>
+    <select aria-label="Club attending"><option>Any club attending</option><option>Riverside (RAC)</option><option>Lakeview (LSC)</option></select>
+  </div>
+
+  <section class="weekend"><h2>Sat Nov 28 – Sun Nov 29 <span class="note">(past)</span></h2>
+    <div class="meet-row"><span class="dates">Nov 28–29</span>
+      <span><a href="meet.html">Northgate Fall Classic</a><span class="sub">Northgate · Northgate Aquatic Centre · SCM · host NGA · 4 clubs say they're going</span></span>
+      <span><span class="badge sanctioned">Sanctioned</span></span></div>
+  </section>
+
+  <section class="weekend"><h2>Sat Dec 5 – Sun Dec 6</h2>
+    <div class="meet-row"><span class="dates">Dec 5–6</span>
+      <span><a href="meet.html">Lakeview Winter Invitational</a><span class="sub">Lakeview · Lakeview Leisure Pool · SCM · host LSC · 6 clubs say they're going</span></span>
+      <span><span class="badge sanctioned">Sanctioned</span><span class="badge updated">Updated Nov 9</span></span></div>
+    <div class="meet-row"><span class="dates">Dec 6</span>
+      <span><a href="meet.html">Riverside Novice Splash</a><span class="sub">Riverside · SCM · host RAC · from RAC's schedule</span></span>
+      <span><span class="badge planned">Planned</span></span></div>
+  </section>
+
+  <section class="weekend"><h2>Sat Dec 12 – Sun Dec 13</h2>
+    <div class="meet-row"><span class="dates">Dec 11–13</span>
+      <span><a href="meet.html">Harbourfront Holiday Classic</a><span class="sub">Harbourfront · LCM · host HST · 3 clubs say they're going</span></span>
+      <span><span class="badge listed">Listed</span></span></div>
+    <div class="meet-row"><span class="dates">Dec 12</span>
+      <span><a href="meet.html">Maple Ridge Mini-Meet</a><span class="sub">Maple Ridge · SCM · host MRM</span></span>
+      <span><span class="badge planned">Planned</span><span class="badge gone">Not seen since Nov 2</span></span></div>
+  </section>
+
+  <section class="weekend"><h2>Sat Dec 19 – Sun Dec 20</h2>
+    <div class="empty">No meets known</div>
+  </section>
+
+  <section class="weekend"><h2>Sat Jan 9 – Sun Jan 10</h2>
+    <div class="meet-row"><span class="dates">Jan 8–10</span>
+      <span><a href="meet-shell.html">Coupe des Glaciers</a><span class="sub">Gatineau, QC · from 2 club schedules · 2 clubs say they're going</span></span>
+      <span><span class="badge planned">Planned</span><span class="badge away">Out of province</span></span></div>
+  </section>
+
+  <section class="weekend"><h2>Thu Mar 4 – Sun Mar 7</h2>
+    <div class="meet-row"><span class="dates">Mar 4–7</span>
+      <span><a href="meet.html">Provincial Age Group Championships</a><span class="sub">Location TBA · LCM · host: provincial section · from the provincial calendar</span></span>
+      <span><span class="badge planned">Planned</span></span></div>
+  </section>
+</main>
+<script>
+  // Prototype-only search: hides rows that don't match, and weekends left empty.
+  const q = document.getElementById('q');
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    document.querySelectorAll('.weekend').forEach(w => {
+      let shown = 0;
+      w.querySelectorAll('.meet-row').forEach(r => {
+        const hit = !term || r.textContent.toLowerCase().includes(term);
+        r.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      const hasRows = w.querySelector('.meet-row');
+      w.style.display = (!hasRows && term) || (hasRows && !shown) ? 'none' : '';
+    });
+  });
+</script>
+</body>
+</html>

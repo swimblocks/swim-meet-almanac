@@ -1,0 +1,9 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    uses: swimblocks/.github/.github/workflows/reusable-python-ci.yml@main

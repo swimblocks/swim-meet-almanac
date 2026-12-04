@@ -23,9 +23,9 @@ import requests
 
 SERVICE_URL_ENV = "FETCH_SERVICE_URL"
 
-POLL_INTERVAL = 2.0  # seconds between reads of a fetch that is still running
-CALL_TIMEOUT = 60  # FetchResource waits up to 10 s for the site
-READ_TIMEOUT = 300
+POLL_INTERVAL_SECONDS = 2.0  # between reads of a fetch that is still running
+CALL_TIMEOUT_SECONDS = 60  # longer than the 10 s FetchResource waits for the site
+READ_TIMEOUT_SECONDS = 300
 
 
 class FetchError(Exception):
@@ -73,8 +73,10 @@ class Client:
         answer = self._call("POST", "resources:fetch", json=body)
         fetched, resource = answer["resource_fetch"], answer.get("resource")
         while fetched["state"] == "RUNNING":
-            self._sleep(POLL_INTERVAL)
-            fetched, resource = self._call("GET", fetched["path"]), None
+            self._sleep(POLL_INTERVAL_SECONDS)
+            fetched = self._call("GET", fetched["path"])
+            # A polled fetch doesn't carry the resource, so the revision is read below.
+            resource = None
         if fetched["state"] != "SUCCEEDED":
             failure = fetched.get("failure", {})
             reason = failure.get("reason", fetched["state"])
@@ -97,14 +99,18 @@ class Client:
         )
 
     def _call(self, method: str, path: str, **kwargs) -> dict:
-        return self._request(method, path, timeout=CALL_TIMEOUT, **kwargs).json()
+        return self._request(method, path, timeout=CALL_TIMEOUT_SECONDS, **kwargs).json()
 
     def _read(self, revision: str) -> bytes:
-        return self._request("GET", f"{revision}:read", timeout=READ_TIMEOUT).content
+        return self._request("GET", f"{revision}:read", timeout=READ_TIMEOUT_SECONDS).content
 
     def _request(self, method: str, path: str, **kwargs) -> requests.Response:
         call = self._session.post if method == "POST" else self._session.get
-        response = call(f"{self._api}/{path}", **kwargs)
+        try:
+            response = call(f"{self._api}/{path}", **kwargs)
+        except requests.RequestException as error:
+            # Only the exception's type: its text carries the service's URL.
+            raise FetchError(f"{method} {path}: {type(error).__name__}") from None
         if not response.ok:
             raise FetchError(f"{method} {path}: {response.status_code}{_problem(response)}")
         return response

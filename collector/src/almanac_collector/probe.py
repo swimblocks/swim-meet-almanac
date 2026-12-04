@@ -27,13 +27,13 @@ Get = Callable[[str], tuple[int, bytes | str]]
 @dataclass
 class ProbeResult:
     listing_status: int
-    meet_links: int = 0
+    meet_link_count: int = 0
     meet_url: str | None = None
     meet_status: int | None = None
 
     @property
     def ok(self) -> bool:
-        return self.listing_status == 200 and self.meet_links >= 1 and self.meet_status == 200
+        return self.listing_status == 200 and self.meet_link_count >= 1 and self.meet_status == 200
 
 
 def meet_links(html: bytes | str, base_url: str) -> list[str]:
@@ -50,7 +50,7 @@ def probe(get: Get, listing_url: str = LISTING_URL) -> ProbeResult:
     if status != 200:
         return result
     links = meet_links(html, listing_url)
-    result.meet_links = len(links)
+    result.meet_link_count = len(links)
     if links:
         result.meet_url = links[0]
         result.meet_status, _ = get(links[0])
@@ -77,7 +77,7 @@ def run(get: Get | None = None) -> int:
         print(f"FAILED: {error}")
         return 1
     print(f"listing:    {result.listing_status}  {LISTING_URL}")
-    print(f"meet links: {result.meet_links}")
+    print(f"meet links: {result.meet_link_count}")
     if result.meet_url:
         print(f"meet page:  {result.meet_status}  {result.meet_url}")
     print("OK: swimming.ca is reachable" if result.ok else "BLOCKED or broken: see above")

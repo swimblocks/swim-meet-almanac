@@ -64,7 +64,10 @@ class FakeSession:
         path = url.removeprefix(f"{SERVICE}/v1/")
         self.calls.append((method, path, kwargs.get("json")))
         assert "timeout" in kwargs, "every call to the service has a timeout"
-        return self.routes[(method, path)].pop(0)
+        answer = self.routes[(method, path)].pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
     def post(self, url, **kwargs):
         return self._answer("POST", url, **kwargs)
@@ -73,14 +76,14 @@ class FakeSession:
         return self._answer("GET", url, **kwargs)
 
 
-def client(routes):
+def fake_service(routes):
     session = FakeSession(routes)
     sleeps = []
     return Client(SERVICE, session, sleep=sleeps.append), session, sleeps
 
 
 def test_get_fetches_and_reads_the_revision():
-    c, session, _ = client(
+    client, session, _ = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(body={"resource_fetch": resource_fetch(), "resource": resource()})
@@ -88,7 +91,7 @@ def test_get_fetches_and_reads_the_revision():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"<html>meet</html>")],
         }
     )
-    page = c.get(URI)
+    page = client.get(URI)
     assert page.uri == URI
     assert page.status_code == 200
     assert page.content == b"<html>meet</html>"
@@ -100,7 +103,7 @@ def test_get_fetches_and_reads_the_revision():
 
 
 def test_get_passes_max_age_as_a_duration():
-    c, session, _ = client(
+    client, session, _ = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(body={"resource_fetch": resource_fetch(), "resource": resource()})
@@ -108,7 +111,7 @@ def test_get_passes_max_age_as_a_duration():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"x")],
         }
     )
-    c.get(URI, max_age=3600)
+    client.get(URI, max_age=3600)
     assert session.calls[0][2] == {"uri": URI, "max_age": "3600s"}
 
 
@@ -116,7 +119,7 @@ def test_unchanged_page_reads_as_not_changed():
     # The service leaves zero-valued fields out: `changed` is missing when it is false.
     unchanged = resource_fetch(cache_status="HIT")
     del unchanged["changed"]
-    c, _, _ = client(
+    client, _, _ = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(body={"resource_fetch": unchanged, "resource": resource()})
@@ -124,13 +127,13 @@ def test_unchanged_page_reads_as_not_changed():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"x")],
         }
     )
-    page = c.get(URI)
+    page = client.get(URI)
     assert page.changed is False
     assert page.cache_status == "HIT"
 
 
 def test_site_error_status_is_a_page_not_an_error():
-    c, _, _ = client(
+    client, _, _ = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(
@@ -140,13 +143,13 @@ def test_site_error_status_is_a_page_not_an_error():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"Just a moment...")],
         }
     )
-    page = c.get(URI)
+    page = client.get(URI)
     assert page.status_code == 403
     assert page.content == b"Just a moment..."
 
 
 def test_running_fetch_is_followed_until_done():
-    c, session, sleeps = client(
+    client, session, sleeps = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(body={"resource_fetch": resource_fetch("RUNNING")})
@@ -159,7 +162,7 @@ def test_running_fetch_is_followed_until_done():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"<html>meet</html>")],
         }
     )
-    page = c.get(URI)
+    page = client.get(URI)
     assert page.status_code == 200
     assert page.content == b"<html>meet</html>"
     assert [call[:2] for call in session.calls] == [
@@ -174,7 +177,7 @@ def test_running_fetch_is_followed_until_done():
 
 def test_resource_newer_than_the_fetch_reads_the_fetchs_revision():
     # Another caller's fetch can move the resource on; the page is what this fetch saw.
-    c, session, _ = client(
+    client, session, _ = fake_service(
         {
             ("POST", "resources:fetch"): [
                 FakeResponse(
@@ -187,7 +190,7 @@ def test_resource_newer_than_the_fetch_reads_the_fetchs_revision():
             ("GET", f"{REVISION}:read"): [FakeResponse(content=b"gone")],
         }
     )
-    page = c.get(URI)
+    page = client.get(URI)
     assert page.status_code == 404
     assert ("GET", REVISION, None) in session.calls
 
@@ -198,22 +201,30 @@ def test_failed_fetch_raises_with_reason():
         failure={"reason": "ROBOTS_DISALLOWED", "detail": "robots.txt disallows it"},
     )
     del failed["revision"]
-    c, _, _ = client({("POST", "resources:fetch"): [FakeResponse(body={"resource_fetch": failed})]})
+    client, _, _ = fake_service({("POST", "resources:fetch"): [FakeResponse(body={"resource_fetch": failed})]})
     with pytest.raises(FetchError, match=r"ROBOTS_DISALLOWED: robots.txt disallows it"):
-        c.get(URI)
+        client.get(URI)
 
 
 def test_service_error_raises_with_problem_details():
     problem = {"type": "RESOURCE_EXHAUSTED", "status": 429, "detail": "too many waiting"}
-    c, _, _ = client({("POST", "resources:fetch"): [FakeResponse(429, body=problem)]})
+    client, _, _ = fake_service({("POST", "resources:fetch"): [FakeResponse(429, body=problem)]})
     with pytest.raises(FetchError, match=r"429 RESOURCE_EXHAUSTED: too many waiting"):
-        c.get(URI)
+        client.get(URI)
 
 
 def test_cloud_run_refusal_raises_without_problem_details():
-    c, _, _ = client({("POST", "resources:fetch"): [FakeResponse(403)]})
+    client, _, _ = fake_service({("POST", "resources:fetch"): [FakeResponse(403)]})
     with pytest.raises(FetchError, match=r"403"):
-        c.get(URI)
+        client.get(URI)
+
+
+def test_unreachable_service_raises_without_its_url():
+    timeout = requests.ConnectTimeout(f"{SERVICE}/v1/resources:fetch timed out")
+    client, _, _ = fake_service({("POST", "resources:fetch"): [timeout]})
+    with pytest.raises(FetchError, match=r"ConnectTimeout") as error:
+        client.get(URI)
+    assert SERVICE not in str(error.value)
 
 
 def test_from_environment_needs_the_service_url(monkeypatch):

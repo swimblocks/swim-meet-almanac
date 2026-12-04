@@ -34,7 +34,7 @@ def test_ok_when_listing_and_meet_page_load():
     result = probe(get)
     assert result.ok
     assert result.listing_status == 200
-    assert result.meet_links == 2
+    assert result.meet_link_count == 2
     assert result.meet_url == "https://www.swimming.ca/swim-meet/63273/"
     assert result.meet_status == 200
 
@@ -52,7 +52,7 @@ def test_not_ok_when_listing_has_no_meet_links():
     get = fake_get({LISTING_URL: (200, "<html><a href='/about/'>About</a></html>")})
     result = probe(get)
     assert not result.ok
-    assert result.meet_links == 0
+    assert result.meet_link_count == 0
 
 
 def test_not_ok_when_meet_page_is_blocked():

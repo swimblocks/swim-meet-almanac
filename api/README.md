@@ -56,7 +56,7 @@ api/generate.sh
 ```
 
 It needs Go, Node and uv, and pins every tool it runs. Before handing off, also run what
-CI runs, from `api/`:
+CI runs ([org API CI](https://github.com/swimblocks/.github/blob/main/docs/api-ci.md)), from `api/`:
 
 ```sh
 .bin/buf lint
@@ -68,5 +68,5 @@ npm run --prefix typescript typecheck
 ```
 
 and `uv run pytest -q` at the repo root. [`api.yml`](../.github/workflows/api.yml) runs
-these, the breaking-change check against `main`, and fails if the generated files are not
+these through the org's reusable API workflow, with the breaking-change check against `main`, and fails if the generated files are not
 current.

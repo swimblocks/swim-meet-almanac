@@ -1,0 +1,11 @@
+# Only what the collector's image needs, from the repository's root.
+*
+!pyproject.toml
+!uv.lock
+!LICENSE
+!api/python/
+!collector/
+**/__pycache__
+**/.pytest_cache
+**/tests/
+collector/Dockerfile*

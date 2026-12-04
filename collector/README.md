@@ -75,6 +75,7 @@ repository secrets; without them it does nothing.
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | The Workload Identity Federation provider GitHub Actions signs in through |
 | `GCP_RELEASE_SERVICE_ACCOUNT` | The service account the release acts as: it may push the images, and the API grants it `ListSources` and `ApplySource` |
 | `COLLECTOR_IMAGE` | Where the collector's image goes, `<registry host>/<path>/almanac-collector`, without a tag |
+| `FRONTEND_IMAGE` | Where the website's image goes, likewise ([frontend/README.md](../frontend/README.md)) |
 | `ALMANAC_API_URL`, `ALMANAC_API_AUDIENCE` | As above |
 
 Each image is tagged with the release's tag and its commit.

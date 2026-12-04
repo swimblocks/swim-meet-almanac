@@ -1,0 +1,91 @@
+// The pages rendered against a fake API, for the prototypes' scenarios.
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { MeetView } from "@/components/meet_view.tsx";
+import { WeekendList } from "@/components/weekend_list.tsx";
+import { meetPage, weekendPage } from "@/lib/pages.ts";
+import { EARLY, GLACIERS, HICKEN, MURRAY_DRUDGE, fakeApi } from "./fake_api.ts";
+
+const NOW = new Date("2026-12-04T17:00:00Z");
+const MEETS = [EARLY, MURRAY_DRUDGE, GLACIERS, HICKEN];
+
+describe("the weekend list", () => {
+  it("reads the season's meets as the anonymous user", async () => {
+    const { api, requests } = fakeApi(MEETS);
+    await weekendPage(api, {}, NOW);
+    const request = requests[0];
+    expect(request.headers.get("authorization")).toBe("Bearer id-token");
+    expect(request.headers.get("almanac-end-user")).toBe("anonymous");
+    expect(new URL(request.url).searchParams.get("filter")).toBe(
+      'start_date >= "2026-09-01" && start_date <= "2027-08-31"',
+    );
+  });
+
+  it("shows meets by weekend from this weekend on, empty weekends included", async () => {
+    const { api } = fakeApi(MEETS);
+    const html = renderToStaticMarkup(<WeekendList {...await weekendPage(api, {}, NOW)} />);
+    expect(html).toContain("Fri Dec 4 – Sun Dec 6");
+    expect(html).toContain('href="/meets/2026-12-04-murray-drudge-invitational"');
+    expect(html).toContain("SCM · host North York Aquatic Club");
+    expect(html).toContain('<span class="badge listed">Listed</span>');
+    expect(html).toContain("Sat Dec 12 – Sun Dec 13</h2><div class=\"empty\">No meets known");
+    expect(html).toContain('<span class="badge away">Out of province</span>');
+    expect(html).toContain("Apr 29–May 2");
+    expect(html).not.toContain("Fall Splash"); // an earlier weekend
+    expect(html).toContain("Show earlier weekends");
+  });
+
+  it("shows earlier weekends when asked, marked past", async () => {
+    const { api } = fakeApi(MEETS);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { past: "1" }, NOW)} />,
+    );
+    expect(html).toContain("Fall Splash");
+    expect(html).toContain("(past)");
+  });
+
+  it("hides empty weekends while searching", async () => {
+    const { api } = fakeApi([HICKEN]);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { q: "Hicken" }, NOW)} />,
+    );
+    expect(html).not.toContain("No meets known");
+    expect(html).toContain("Hicken Invitational");
+  });
+});
+
+describe("the meet page", () => {
+  it("shows a meet on swimming.ca with its official page", async () => {
+    const { api } = fakeApi(MEETS);
+    const page = await meetPage(api, MURRAY_DRUDGE.slug!);
+    expect(page && "meet" in page).toBe(true);
+    const html = renderToStaticMarkup(<MeetView meet={(page as { meet: never }).meet} />);
+    expect(html).toContain("<h1>Murray Drudge Invitational</h1>");
+    expect(html).toContain('href="https://www.swimming.ca/swim-meet/62658/"');
+    expect(html).toContain("Official page on swimming.ca");
+    expect(html).toContain("Fri Dec 4 – Sun Dec 6, 2026");
+    expect(html).toContain("Nov 9, 2026");
+    expect(html).toContain("haven&#x27;t found a copy of the meet package");
+  });
+
+  it("redirects an old slug to the current one", async () => {
+    const { api } = fakeApi(MEETS);
+    expect(await meetPage(api, "2027-04-30-hicken-invitational")).toEqual({
+      redirect: "/meets/2027-04-29-hicken-invitational",
+    });
+  });
+
+  it("is not found for an unknown or malformed slug", async () => {
+    const { api, requests } = fakeApi(MEETS);
+    expect(await meetPage(api, "2030-01-01-nothing")).toBeNull();
+    expect(await meetPage(api, 'x" || true')).toBeNull();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("shows the bare-bones page for a meet out of province", async () => {
+    const html = renderToStaticMarkup(<MeetView meet={GLACIERS} />);
+    expect(html).toContain("Gatineau, QC");
+    expect(html).toContain("don&#x27;t track sources outside Ontario");
+    expect(html).not.toContain("Meet package");
+  });
+});

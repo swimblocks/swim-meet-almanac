@@ -55,7 +55,7 @@ class Activity(_message.Message):
     def __init__(self, path: _Optional[str] = ..., id: _Optional[str] = ..., data: _Optional[_Union[ActivityData, _Mapping]] = ..., state: _Optional[_Union[Activity.State, str]] = ..., gone_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., meet: _Optional[str] = ..., refresh: _Optional[str] = ..., create_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., update_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class ActivityData(_message.Message):
-    __slots__ = ("key", "name", "kind", "start_date", "end_date", "host_name", "pool", "location", "province", "course", "identifiers", "page_uri", "page_revision")
+    __slots__ = ("key", "name", "kind", "start_date", "end_date", "host_name", "pool", "location", "province", "course", "identifiers", "page_uri", "page_revision", "reported_state", "reported_state_text", "meet_type")
     class Kind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
         __slots__ = ()
         KIND_UNSPECIFIED: _ClassVar[ActivityData.Kind]
@@ -70,6 +70,18 @@ class ActivityData(_message.Message):
     CAMP: ActivityData.Kind
     SOCIAL: ActivityData.Kind
     OTHER: ActivityData.Kind
+    class ReportedState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+        __slots__ = ()
+        REPORTED_STATE_UNSPECIFIED: _ClassVar[ActivityData.ReportedState]
+        AWAITING_APPROVAL: _ClassVar[ActivityData.ReportedState]
+        LISTED: _ClassVar[ActivityData.ReportedState]
+        ACTIVE: _ClassVar[ActivityData.ReportedState]
+        CANCELLED: _ClassVar[ActivityData.ReportedState]
+    REPORTED_STATE_UNSPECIFIED: ActivityData.ReportedState
+    AWAITING_APPROVAL: ActivityData.ReportedState
+    LISTED: ActivityData.ReportedState
+    ACTIVE: ActivityData.ReportedState
+    CANCELLED: ActivityData.ReportedState
     KEY_FIELD_NUMBER: _ClassVar[int]
     NAME_FIELD_NUMBER: _ClassVar[int]
     KIND_FIELD_NUMBER: _ClassVar[int]
@@ -83,6 +95,9 @@ class ActivityData(_message.Message):
     IDENTIFIERS_FIELD_NUMBER: _ClassVar[int]
     PAGE_URI_FIELD_NUMBER: _ClassVar[int]
     PAGE_REVISION_FIELD_NUMBER: _ClassVar[int]
+    REPORTED_STATE_FIELD_NUMBER: _ClassVar[int]
+    REPORTED_STATE_TEXT_FIELD_NUMBER: _ClassVar[int]
+    MEET_TYPE_FIELD_NUMBER: _ClassVar[int]
     key: str
     name: str
     kind: ActivityData.Kind
@@ -96,7 +111,10 @@ class ActivityData(_message.Message):
     identifiers: _containers.RepeatedCompositeFieldContainer[Identifier]
     page_uri: str
     page_revision: str
-    def __init__(self, key: _Optional[str] = ..., name: _Optional[str] = ..., kind: _Optional[_Union[ActivityData.Kind, str]] = ..., start_date: _Optional[_Union[_date_pb2.Date, _Mapping]] = ..., end_date: _Optional[_Union[_date_pb2.Date, _Mapping]] = ..., host_name: _Optional[str] = ..., pool: _Optional[str] = ..., location: _Optional[str] = ..., province: _Optional[str] = ..., course: _Optional[_Union[Course, str]] = ..., identifiers: _Optional[_Iterable[_Union[Identifier, _Mapping]]] = ..., page_uri: _Optional[str] = ..., page_revision: _Optional[str] = ...) -> None: ...
+    reported_state: ActivityData.ReportedState
+    reported_state_text: str
+    meet_type: str
+    def __init__(self, key: _Optional[str] = ..., name: _Optional[str] = ..., kind: _Optional[_Union[ActivityData.Kind, str]] = ..., start_date: _Optional[_Union[_date_pb2.Date, _Mapping]] = ..., end_date: _Optional[_Union[_date_pb2.Date, _Mapping]] = ..., host_name: _Optional[str] = ..., pool: _Optional[str] = ..., location: _Optional[str] = ..., province: _Optional[str] = ..., course: _Optional[_Union[Course, str]] = ..., identifiers: _Optional[_Iterable[_Union[Identifier, _Mapping]]] = ..., page_uri: _Optional[str] = ..., page_revision: _Optional[str] = ..., reported_state: _Optional[_Union[ActivityData.ReportedState, str]] = ..., reported_state_text: _Optional[str] = ..., meet_type: _Optional[str] = ...) -> None: ...
 
 class Identifier(_message.Message):
     __slots__ = ("system", "value", "use")

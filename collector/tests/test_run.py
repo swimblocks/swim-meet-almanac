@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import grpc
 from conftest import FakeRpcError
 from google.protobuf import duration_pb2
-from swimblocks.almanac.v1 import activity_pb2, refresh_pb2
+from swimblocks.almanac.v1 import activity_pb2, refresh_pb2, source_pb2
 
 from almanac_collector import run
 from almanac_collector.connector import FetchFailed, Page, ParseError, RecordingFetcher, Snapshot
@@ -166,8 +166,8 @@ def test_due_sources_are_chosen_from_their_last_refreshes(fake_api):
     fake_api.add_source("just-tried", connector="lists", refresh_interval=DAY)
     fake_api.add_refresh("just-tried", NOW - timedelta(days=3), State.SUCCEEDED, success=True)
     fake_api.add_refresh("just-tried", NOW - timedelta(minutes=20), State.FAILED)
-    fake_api.add_source("disabled", connector="lists", mode=3)
-    fake_api.add_source("push", connector="lists", mode=2)
+    fake_api.add_source("disabled", connector="lists", mode=source_pb2.Source.DISABLED)
+    fake_api.add_source("push", connector="lists", mode=source_pb2.Source.PUSH)
 
     due = [s.id for s in fake_api.sources.values() if collector(fake_api).is_due(s)]
     assert due == ["never-run", "stale"]

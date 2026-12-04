@@ -144,21 +144,23 @@ def _activity(row: Tag, year: int, month: int, province_code: str) -> activity_p
     cells = row.find_all("td", recursive=False)
     if len(cells) < len(COLUMNS):
         raise ParseError(f"a meet row with {len(cells)} cells")
-    text = [cell.get_text(" ", strip=True) for cell in cells]
+    dates, name, _governing_body, club, course, meet_type, *_ = (
+        cell.get_text(" ", strip=True) for cell in cells
+    )
     link = cells[1].find("a", href=True)
     meet = MEET_URL.search(link["href"]) if link else None
     if meet is None:
-        raise ParseError(f"no meet page link for {text[1]!r}")
-    start, end = _dates(text[0], year, month)
+        raise ParseError(f"no meet page link for {name!r}")
+    start, end = _dates(dates, year, month)
     return activity_pb2.ActivityData(
         key=meet[1],
-        name=text[1],
-        kind=Kind.TIME_TRIAL if "Time Trial" in text[5] else Kind.MEET,
+        name=name,
+        kind=Kind.TIME_TRIAL if "Time Trial" in meet_type else Kind.MEET,
         start_date=start,
         end_date=end,
-        host_name=text[3],
+        host_name=club,
         province=province_code,
-        course=COURSES.get(text[4], activity_pb2.COURSE_UNSPECIFIED),
+        course=COURSES.get(course, activity_pb2.COURSE_UNSPECIFIED),
         identifiers=[
             activity_pb2.Identifier(
                 system=MEET_SYSTEM, value=meet[1], use=activity_pb2.Identifier.OFFICIAL
@@ -178,11 +180,13 @@ def _dates(text: str, year: int, month: int) -> tuple[date_pb2.Date, date_pb2.Da
     end_year = start_year + (1 if end_month < start_month else 0)
     start_day = int(match[2])
     end_day = int(match[4]) if match[4] else start_day
-    try:
-        if date(end_year, end_month, end_day) < date(start_year, start_month, start_day):
-            raise ValueError
+    try:  # date() rejects a day the month doesn't have, such as Feb 30
+        start = date(start_year, start_month, start_day)
+        end = date(end_year, end_month, end_day)
     except ValueError:
         raise ParseError(f"unreadable dates {text!r}") from None
+    if end < start:
+        raise ParseError(f"dates {text!r} end before they start")
     return (
         date_pb2.Date(year=start_year, month=start_month, day=start_day),
         date_pb2.Date(year=end_year, month=end_month, day=end_day),

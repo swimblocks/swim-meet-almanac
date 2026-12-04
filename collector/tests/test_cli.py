@@ -1,6 +1,8 @@
 """Tests for almanac_collector.cli."""
 
-from almanac_collector import cli, probe
+import pytest
+
+from almanac_collector import api, cli, probe
 
 
 def test_probe_command_returns_probe_exit_code(monkeypatch):
@@ -20,13 +22,7 @@ def test_prints_revision_when_set(monkeypatch, capsys):
     assert '"revision": "abc123"' in capsys.readouterr().out
 
 
-def test_apply_sources_and_run_need_the_api_url(monkeypatch, tmp_path):
-    from almanac_collector import api
-
+def test_apply_sources_needs_the_api_url(monkeypatch, tmp_path):
     monkeypatch.delenv(api.API_URL_ENV, raising=False)
-    try:
+    with pytest.raises(api.ConfigError, match=api.API_URL_ENV):
         cli.main(["apply-sources", "--sources", str(tmp_path)])
-    except api.ConfigError as error:
-        assert api.API_URL_ENV in str(error)
-    else:
-        raise AssertionError("expected ConfigError")

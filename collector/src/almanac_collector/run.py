@@ -25,6 +25,9 @@ from almanac_collector.connector import FetchFailed, ParseError, RecordingFetche
 
 TIME_LIMIT = timedelta(minutes=15)  # for one connector's run
 MIN_GAP = timedelta(hours=1)  # between the starts of one Source's Refreshes
+# How long past the time limit a RUNNING Refresh may go before it counts as abandoned: room
+# for the run that owns it to finish writing it, so a live run's Refresh is never failed.
+ABANDON_GRACE = timedelta(minutes=15)
 DEFAULT_INTERVAL = timedelta(days=1)  # for a Source that sets no refresh interval
 HOME = ZoneInfo("America/Toronto")  # whose date is `today`
 
@@ -54,7 +57,7 @@ class Outcome:
 class Collector:
     """Runs Sources against the API through `stub`.
 
-    `connectors` are the installed connector classes by name; `fetcher` makes a new
+    `connectors` are the installed connector classes by name; `new_fetcher` makes a new
     `RecordingFetcher` for each run.
     """
 
@@ -62,7 +65,7 @@ class Collector:
         self,
         stub,
         connectors: dict[str, type],
-        fetcher: Callable[[], RecordingFetcher],
+        new_fetcher: Callable[[], RecordingFetcher],
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         time_limit: timedelta = TIME_LIMIT,
@@ -70,7 +73,7 @@ class Collector:
     ) -> None:
         self._stub = stub
         self._connectors = connectors
-        self._fetcher = fetcher
+        self._new_fetcher = new_fetcher
         self._clock = clock
         self._time_limit = time_limit
         self._new_key = new_key
@@ -115,7 +118,7 @@ class Collector:
 
     def fail_abandoned(self) -> int:
         """Fail every Refresh still RUNNING past the time limit: its run died."""
-        cutoff = self._clock() - self._time_limit - MIN_GAP / 4
+        cutoff = self._clock() - self._time_limit - ABANDON_GRACE
         failed, token = 0, ""
         while True:
             page = self._stub.ListRefreshes(
@@ -168,7 +171,7 @@ class Collector:
             )
         )
         outcome.refresh = refresh.path
-        fetcher = self._fetcher()
+        fetcher = self._new_fetcher()
         try:
             snapshot = self._collect(source, fetcher)
             outcome.counts = _counts(fetcher, snapshot)

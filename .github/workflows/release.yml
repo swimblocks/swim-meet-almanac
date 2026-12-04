@@ -50,6 +50,9 @@ jobs:
           - name: collector
             dockerfile: collector/Dockerfile
             image-secret: COLLECTOR_IMAGE
+          - name: frontend
+            dockerfile: frontend/Dockerfile
+            image-secret: FRONTEND_IMAGE
     env:
       IMAGE: ${{ secrets[matrix.image-secret] }}
       IMAGE_SECRET: ${{ matrix.image-secret }}

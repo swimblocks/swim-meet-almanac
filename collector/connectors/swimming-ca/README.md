@@ -20,10 +20,13 @@ robots.txt and sit behind a challenge, so they are never fetched.
   each, then any month the month selector offers that the first page shows no heading for.
 - **Each row:** the meet page's number (the Activity's key and its
   `urn:almanac.swimblocks.org:swimming-ca-meet` identifier), dates, name, host club and
-  course. A meet type with "Time Trial" in it is a time trial; every other row is a meet.
+  course, meet type and status. A meet type with "Time Trial" in it is a time trial; every
+  other row is a meet. The status, kept as `reported_state_text`, sets `reported_state`:
+  Awaiting Approval, Listed, Active (entries open, with a deadline) and Cancelled are the
+  ones seen so far; any other leaves it unset.
   "Short Course/Long Course Meters" leaves the course unset.
-- **Not kept:** the governing body, meet type, status (Listed, Active, Awaiting Approval,
-  Cancelled seen so far) and entry deadline. The API's Activity has no fields for them yet.
+- **Not kept:** the governing body and entry deadline. The API's Activity has no fields
+  for them yet.
 - **Fails the run** on a page with no listing table (such as a challenge page), a heading or
   date it can't read, or a row with no meet page link, rather than report fewer meets.
 

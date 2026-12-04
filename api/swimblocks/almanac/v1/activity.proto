@@ -110,6 +110,26 @@ message ActivityData {
     OTHER = 5;
   }
 
+  // Where the Source says the Activity stands, such as approved or cancelled. A governing
+  // body's listing gives it; most other Sources give none.
+  enum ReportedState {
+    // The Source gives none, or one the connector doesn't know: see `reported_state_text`.
+    REPORTED_STATE_UNSPECIFIED = 0;
+
+    // Submitted to its governing body and not yet approved, as swimming.ca's
+    // "Awaiting Approval".
+    AWAITING_APPROVAL = 1;
+
+    // Approved and listed, not yet taking entries, as swimming.ca's "Listed".
+    LISTED = 2;
+
+    // Listed and taking entries, with an entry deadline, as swimming.ca's "Active".
+    ACTIVE = 3;
+
+    // Cancelled.
+    CANCELLED = 4;
+  }
+
   // The Source's own key for the Activity, unique among its Activities and stable across
   // its Refreshes, such as a swimming.ca meet ID or a platform's event slug.
   string key = 1 [(aep.api.field_info) = {
@@ -175,6 +195,24 @@ message ActivityData {
   // The fetch service revision of that page that the Activity was read from, such as
   // `resources/{resource}/revisions/{revision}`.
   string page_revision = 13 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // Where the Source says the Activity stands. A `CANCELLED` meet from the sanctioning
+  // body's listing makes its Meet `CANCELLED`.
+  ReportedState reported_state = 14 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The state as the Source words it, such as `Awaiting Approval`, kept whether or not
+  // `reported_state` knows it.
+  string reported_state_text = 15 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The kind of meet as the Source words it, such as `Invitational (open)` or
+  // `Class II Time Trial`.
+  string meet_type = 16 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
 }

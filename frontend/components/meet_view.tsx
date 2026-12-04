@@ -18,6 +18,7 @@ export function MeetView({ meet }: { meet: Meet }) {
       <div>
         <Badges badges={badges(meet)} />
       </div>
+      {meet.state === "CANCELLED" && <p className="notice">This meet is cancelled.</p>}
 
       {official && (
         <p className="official">

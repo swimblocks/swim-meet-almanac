@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MeetView } from "@/components/meet_view.tsx";
 import { WeekendList } from "@/components/weekend_list.tsx";
 import { meetPage, weekendPage } from "@/lib/pages.ts";
-import { EARLY, GLACIERS, HICKEN, MURRAY_DRUDGE, fakeApi } from "./fake_api.ts";
+import { EARLY, ELITE, GLACIERS, HICKEN, MURRAY_DRUDGE, fakeApi } from "./fake_api.ts";
 
 const NOW = new Date("2026-12-04T17:00:00Z");
 const MEETS = [EARLY, MURRAY_DRUDGE, GLACIERS, HICKEN];
@@ -80,6 +80,15 @@ describe("the meet page", () => {
     expect(await meetPage(api, "2030-01-01-nothing")).toBeNull();
     expect(await meetPage(api, 'x" || true')).toBeNull();
     expect(requests).toHaveLength(1);
+  });
+
+  it("marks a cancelled meet in the list and on its page", async () => {
+    const { api } = fakeApi([ELITE]);
+    const list = renderToStaticMarkup(<WeekendList {...await weekendPage(api, {}, NOW)} />);
+    expect(list).toContain('<div class="meet-row cancelled">');
+    expect(list).toContain('<span class="badge gone">Cancelled</span>');
+    const page = renderToStaticMarkup(<MeetView meet={ELITE} />);
+    expect(page).toContain("This meet is cancelled.");
   });
 
   it("shows the bare-bones page for a meet out of province", async () => {

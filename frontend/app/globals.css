@@ -39,11 +39,13 @@ main { max-width: 960px; margin: 0 auto; padding: 16px; }
 .meet-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px dotted var(--line); align-items: baseline; }
 .meet-row .dates { color: var(--muted); }
 .meet-row .sub { display: block; font-size: 13px; color: var(--muted); }
+.meet-row.cancelled a { text-decoration: line-through; }
 .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
 .kv { display: grid; grid-template-columns: 130px 1fr; gap: 2px 12px; margin: 12px 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
 .official { margin: 12px 0; font-weight: 600; }
+.notice { margin: 12px 0; font-weight: 600; color: var(--gone-fg); }
 h1 { font-size: 22px; margin: 0 0 4px; }
 h3 { font-size: 15px; margin: 20px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 .note { font-size: 13px; color: var(--muted); }

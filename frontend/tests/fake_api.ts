@@ -53,6 +53,17 @@ export const HICKEN: Meet = {
   scope: "IN_PROVINCE",
 };
 
+export const ELITE: Meet = {
+  path: "meets/m5",
+  slug: "2027-05-08-2027-elite-meet-in-the-6ix",
+  name: "2027 Elite Meet in the 6ix",
+  start_date: { year: 2027, month: 5, day: 8 },
+  end_date: { year: 2027, month: 5, day: 8 },
+  course: "LCM",
+  state: "CANCELLED",
+  scope: "IN_PROVINCE",
+};
+
 export const GLACIERS: Meet = {
   path: "meets/m3",
   slug: "2027-01-08-coupe-des-glaciers",

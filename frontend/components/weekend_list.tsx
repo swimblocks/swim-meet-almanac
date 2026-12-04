@@ -21,7 +21,7 @@ export interface WeekendListProps {
 function MeetRow({ meet }: { meet: Meet }) {
   const start = fromCivil(meet.start_date);
   return (
-    <div className="meet-row">
+    <div className={meet.state === "CANCELLED" ? "meet-row cancelled" : "meet-row"}>
       <span className="dates">{start ? shortRange(start, fromCivil(meet.end_date)) : "—"}</span>
       <span>
         <Link href={`/meets/${meet.slug}`}>{meet.name}</Link>

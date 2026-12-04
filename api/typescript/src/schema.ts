@@ -101,11 +101,9 @@ export interface paths {
          */
         get: operations["swimblocks.almanac.v1.AlmanacService.GetSource"];
         /**
-         * ApplySource
-         * @description Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its
+         * Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its
          *      health is untouched, and settings identical to the stored ones write nothing.
-         *
-         *      A Source's settings change only here, from its settings file in the public repository,
+         * @description A Source's settings change only here, from its settings file in the public repository,
          *      which the release workflow applies. A Source whose file is gone is applied with `mode`
          *      `DISABLED`.
          */
@@ -173,10 +171,8 @@ export interface paths {
         get: operations["swimblocks.almanac.v1.AlmanacService.ListRefreshes"];
         put?: never;
         /**
-         * CreateRefresh
-         * @description Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.
-         *
-         *      Errors: `FAILED_PRECONDITION` for a `DISABLED` Source.
+         * Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.
+         * @description Errors: `FAILED_PRECONDITION` for a `DISABLED` Source.
          */
         post: operations["swimblocks.almanac.v1.AlmanacService.CreateRefresh"];
         delete?: never;
@@ -223,11 +219,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * UpdateSnapshot
-         * @description Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a
+         * Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a
          *      malformed one.
-         *
-         *      Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
+         * @description Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
          *      Activities sharing a `key`, or an Activity without a required field;
          *      `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
          */
@@ -244,13 +238,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * ApplyRefresh
-         * @description Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the
+         * Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the
          *      Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's
          *      Activities and reconciles the Meets they touch. Returns an Operation to follow; the
          *      Refresh's `state` shows the same progress.
-         *
-         *      Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying
+         * @description Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying
          *      any of its work that failed. On a finished Refresh it returns its finished Operation.
          *
          *      Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh.
@@ -272,12 +264,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * FailRefresh
-         * @description Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no
+         * Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no
          *      Snapshot, and the Source's health shows it. The collector also fails its own Refreshes
          *      left `RUNNING` past its time limit by a run that died.
-         *
-         *      Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
+         * @description Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
          */
         post: operations["swimblocks.almanac.v1.AlmanacService.FailRefresh"];
         delete?: never;

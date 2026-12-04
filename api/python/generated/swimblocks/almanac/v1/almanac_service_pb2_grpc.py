@@ -32,7 +32,7 @@ if _version_not_supported:
 
 class AlmanacServiceStub:
     """An almanac of Canadian swim meets, past and upcoming.
-    
+
     The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes
     swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it
     found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh
@@ -40,7 +40,7 @@ class AlmanacServiceStub:
     matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled
     from every Activity matched to it. Work that outlasts a call is followed as an
     [Operation][aep.api.Operation].
-    
+
     Every request carries an OpenID Connect ID token, reads included, as
     `Authorization: Bearer <token>`. The service accepts tokens from a configured list of
     trusted issuers, each with the audience it must name, and identifies a caller by its
@@ -49,7 +49,7 @@ class AlmanacServiceStub:
     `almanac-end-user` header (gRPC metadata of the same name); the request is then
     authorized as that end user, and only a caller granted to act for others may name one.
     `anonymous` is the end user who may read everything.
-    
+
     Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid
     token without a grant for the method on that resource, or an end user the caller may not
     act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request
@@ -141,7 +141,7 @@ class AlmanacServiceStub:
 
 class AlmanacServiceServicer:
     """An almanac of Canadian swim meets, past and upcoming.
-    
+
     The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes
     swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it
     found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh
@@ -149,7 +149,7 @@ class AlmanacServiceServicer:
     matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled
     from every Activity matched to it. Work that outlasts a call is followed as an
     [Operation][aep.api.Operation].
-    
+
     Every request carries an OpenID Connect ID token, reads included, as
     `Authorization: Bearer <token>`. The service accepts tokens from a configured list of
     trusted issuers, each with the audience it must name, and identifies a caller by its
@@ -158,7 +158,7 @@ class AlmanacServiceServicer:
     `almanac-end-user` header (gRPC metadata of the same name); the request is then
     authorized as that end user, and only a caller granted to act for others may name one.
     `anonymous` is the end user who may read everything.
-    
+
     Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid
     token without a grant for the method on that resource, or an end user the caller may not
     act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request
@@ -183,7 +183,7 @@ class AlmanacServiceServicer:
     def ApplySource(self, request, context):
         """Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its
         health is untouched, and settings identical to the stored ones write nothing.
-        
+
         A Source's settings change only here, from its settings file in the public repository,
         which the release workflow applies. A Source whose file is gone is applied with `mode`
         `DISABLED`.
@@ -194,7 +194,7 @@ class AlmanacServiceServicer:
 
     def CreateRefresh(self, request, context):
         """Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.
-        
+
         Errors: `FAILED_PRECONDITION` for a `DISABLED` Source.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -221,10 +221,10 @@ class AlmanacServiceServicer:
         Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's
         Activities and reconciles the Meets they touch. Returns an Operation to follow; the
         Refresh's `state` shows the same progress.
-        
+
         Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying
         any of its work that failed. On a finished Refresh it returns its finished Operation.
-        
+
         Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -235,7 +235,7 @@ class AlmanacServiceServicer:
         """Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no
         Snapshot, and the Source's health shows it. The collector also fails its own Refreshes
         left `RUNNING` past its time limit by a run that died.
-        
+
         Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -252,7 +252,7 @@ class AlmanacServiceServicer:
     def UpdateSnapshot(self, request, context):
         """Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a
         malformed one.
-        
+
         Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
         Activities sharing a `key`, or an Activity without a required field;
         `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
@@ -388,7 +388,7 @@ def add_AlmanacServiceServicer_to_server(servicer, server):
  # This class is part of an EXPERIMENTAL API.
 class AlmanacService:
     """An almanac of Canadian swim meets, past and upcoming.
-    
+
     The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes
     swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it
     found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh
@@ -396,7 +396,7 @@ class AlmanacService:
     matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled
     from every Activity matched to it. Work that outlasts a call is followed as an
     [Operation][aep.api.Operation].
-    
+
     Every request carries an OpenID Connect ID token, reads included, as
     `Authorization: Bearer <token>`. The service accepts tokens from a configured list of
     trusted issuers, each with the audience it must name, and identifies a caller by its
@@ -405,7 +405,7 @@ class AlmanacService:
     `almanac-end-user` header (gRPC metadata of the same name); the request is then
     authorized as that end user, and only a caller granted to act for others may name one.
     `anonymous` is the end user who may read everything.
-    
+
     Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid
     token without a grant for the method on that resource, or an end user the caller may not
     act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request

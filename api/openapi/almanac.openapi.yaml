@@ -358,10 +358,15 @@ components:
         id:
           type: string
           title: id
-          description: "The Activity's ID: the first 26 characters of the lowercase base32 SHA-256 of\r\n `data.key`, so the same key always reaches the same Activity. 26 characters from `a`-`z`\r\n and `2`-`7`."
+          description: |-
+            The Activity's ID: the first 26 characters of the lowercase base32 SHA-256 of
+             `data.key`, so the same key always reaches the same Activity. 26 characters from `a`-`z`
+             and `2`-`7`.
         data:
           title: data
-          description: "What the Source says about the Activity, from the newest applied Snapshot that listed\r\n it."
+          description: |-
+            What the Source says about the Activity, from the newest applied Snapshot that listed
+             it.
           $ref: '#/components/schemas/swimblocks.almanac.v1.ActivityData'
         state:
           title: state
@@ -374,7 +379,9 @@ components:
         meet:
           type: string
           title: meet
-          description: "The Meet the Activity is matched to. Unset for an Activity that is not a meet, or not\r\n matched yet."
+          description: |-
+            The Meet the Activity is matched to. Unset for an Activity that is not a meet, or not
+             matched yet.
         refresh:
           type: string
           title: refresh
@@ -389,7 +396,14 @@ components:
           $ref: '#/components/schemas/google.protobuf.Timestamp'
       title: Activity
       additionalProperties: false
-      description: "One swimming activity a Source announces, kept across its Refreshes: a meet, a time\r\n trial, a camp or a team social, with dates. It is not called an event because in the\r\n almanac an event is a numbered race in a meet's program. Only an Activity of kind `MEET`\r\n is matched to a [Meet][swimblocks.almanac.v1.Meet].\r\n\r\n The service keeps Activities from Snapshots: applying a Refresh creates or updates each\r\n Activity its Snapshot lists and marks the rest `GONE`."
+      description: |-
+        One swimming activity a Source announces, kept across its Refreshes: a meet, a time
+         trial, a camp or a team social, with dates. It is not called an event because in the
+         almanac an event is a numbered race in a meet's program. Only an Activity of kind `MEET`
+         is matched to a [Meet][swimblocks.almanac.v1.Meet].
+
+         The service keeps Activities from Snapshots: applying a Refresh creates or updates each
+         Activity its Snapshot lists and marks the rest `GONE`.
     swimblocks.almanac.v1.Activity.State:
       type: string
       title: State
@@ -404,7 +418,9 @@ components:
         key:
           type: string
           title: key
-          description: "The Source's own key for the Activity, unique among its Activities and stable across\r\n its Refreshes, such as a swimming.ca meet ID or a platform's event slug."
+          description: |-
+            The Source's own key for the Activity, unique among its Activities and stable across
+             its Refreshes, such as a swimming.ca meet ID or a platform's event slug.
         name:
           type: string
           title: name
@@ -446,7 +462,9 @@ components:
           items:
             $ref: '#/components/schemas/swimblocks.almanac.v1.Identifier'
           title: identifiers
-          description: "The identifiers the Source shows for the Activity, such as the swimming.ca meet ID a\r\n club's page links to."
+          description: |-
+            The identifiers the Source shows for the Activity, such as the swimming.ca meet ID a
+             club's page links to.
         page_uri:
           type: string
           title: page_uri
@@ -454,10 +472,14 @@ components:
         page_revision:
           type: string
           title: page_revision
-          description: "The fetch service revision of that page that the Activity was read from, such as\r\n `resources/{resource}/revisions/{revision}`."
+          description: |-
+            The fetch service revision of that page that the Activity was read from, such as
+             `resources/{resource}/revisions/{revision}`.
       title: ActivityData
       additionalProperties: false
-      description: "What a Source says about one Activity: an entry of a\r\n [Snapshot][swimblocks.almanac.v1.Snapshot], and an Activity's `data`."
+      description: |-
+        What a Source says about one Activity: an entry of a
+         [Snapshot][swimblocks.almanac.v1.Snapshot], and an Activity's `data`.
     swimblocks.almanac.v1.ActivityData.Kind:
       type: string
       title: Kind
@@ -523,7 +545,9 @@ components:
           $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
         request_id:
           title: request_id
-          description: "Makes a retried call take effect once: a call with the same key returns the Refresh the\r\n first one created."
+          description: |-
+            Makes a retried call take effect once: a call with the same key returns the Refresh the
+             first one created.
           $ref: '#/components/schemas/aep.api.IdempotencyKey'
       title: CreateRefreshRequest
       additionalProperties: false
@@ -616,7 +640,13 @@ components:
         system:
           type: string
           title: system
-          description: "The system the identifier belongs to, as a URI:\r\n\r\n - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.\r\n - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction\r\n   number.\r\n - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings."
+          description: |-
+            The system the identifier belongs to, as a URI:
+
+             - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
+             - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
+               number.
+             - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
         value:
           type: string
           title: value
@@ -650,7 +680,9 @@ components:
           type: integer
           title: max_page_size
           format: int32
-          description: "The most Activities to return; the service may return fewer. 0 means 100, and more\r\n than 1,000 is treated as 1,000."
+          description: |-
+            The most Activities to return; the service may return fewer. 0 means 100, and more
+             than 1,000 is treated as 1,000.
         page_token:
           type: string
           title: page_token
@@ -658,7 +690,9 @@ components:
         filter:
           type: string
           title: filter
-          description: "A CEL expression the Activities must match (AEP-160), such as\r\n `data.identifiers.exists(i, i.value == \"12345\")`."
+          description: |-
+            A CEL expression the Activities must match (AEP-160), such as
+             `data.identifiers.exists(i, i.value == "12345")`.
       title: ListActivitiesRequest
       additionalProperties: false
       description: The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
@@ -685,7 +719,9 @@ components:
           type: integer
           title: max_page_size
           format: int32
-          description: "The most Meets to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Meets to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
         page_token:
           type: string
           title: page_token
@@ -693,11 +729,18 @@ components:
         filter:
           type: string
           title: filter
-          description: "A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,\r\n `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case\r\n and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in\r\n Toronto. For example, long-course Meets in May 2027:\r\n `start_date >= \"2027-05-01\" && start_date <= \"2027-05-31\" && course == \"LCM\"`."
+          description: |-
+            A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
+             `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
+             and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
+             Toronto. For example, long-course Meets in May 2027:
+             `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
         order_by:
           type: string
           title: order_by
-          description: "The order: empty for start date, earliest first, or `update_time desc` for the most\r\n recently changed first."
+          description: |-
+            The order: empty for start date, earliest first, or `update_time desc` for the most
+             recently changed first.
       title: ListMeetsRequest
       additionalProperties: false
       description: The request of [ListMeets][swimblocks.almanac.v1.AlmanacService.ListMeets].
@@ -728,7 +771,9 @@ components:
           type: integer
           title: max_page_size
           format: int32
-          description: "The most Refreshes to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Refreshes to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
         page_token:
           type: string
           title: page_token
@@ -763,7 +808,9 @@ components:
           type: integer
           title: max_page_size
           format: int32
-          description: "The most Sources to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Sources to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
         page_token:
           type: string
           title: page_token
@@ -805,7 +852,9 @@ components:
         slug:
           type: string
           title: slug
-          description: "The Meet's name in the website's URL, `<start date>-<name>`, such as\r\n `2027-02-12-winter-invitational`. Unique, and never given to another Meet."
+          description: |-
+            The Meet's name in the website's URL, `<start date>-<name>`, such as
+             `2027-02-12-winter-invitational`. Unique, and never given to another Meet.
         previous_slugs:
           type: array
           items:
@@ -880,7 +929,10 @@ components:
           $ref: '#/components/schemas/google.protobuf.Timestamp'
       title: Meet
       additionalProperties: false
-      description: "The best information the almanac has about one real meet, reconciled from every Activity\r\n matched to it. Each fact is decided by the almanac's authority rules and records which\r\n Activity it came from. A Meet is never deleted."
+      description: |-
+        The best information the almanac has about one real meet, reconciled from every Activity
+         matched to it. Each fact is decided by the almanac's authority rules and records which
+         Activity it came from. A Meet is never deleted.
     swimblocks.almanac.v1.Meet.Authority:
       type: string
       title: Authority
@@ -1210,7 +1262,9 @@ components:
           $ref: '#/components/schemas/swimblocks.almanac.v1.Snapshot'
         update_mask:
           title: update_mask
-          description: "The fields to write. Empty, or `*`, writes all of them; in this version that is the\r\n only choice."
+          description: |-
+            The fields to write. Empty, or `*`, writes all of them; in this version that is the
+             only choice.
           $ref: '#/components/schemas/google.protobuf.FieldMask'
       title: UpdateSnapshotRequest
       additionalProperties: false
@@ -1223,12 +1277,17 @@ paths:
       tags:
         - swimblocks.almanac.v1.AlmanacService
       summary: ListMeets
-      description: "Lists Meets, ordered by start date unless `order_by` asks for `update_time desc`. A\r\n Meet is found from its website URL with the filter\r\n `slug == \"x\" || \"x\" in previous_slugs`."
+      description: |-
+        Lists Meets, ordered by start date unless `order_by` asks for `update_time desc`. A
+         Meet is found from its website URL with the filter
+         `slug == "x" || "x" in previous_slugs`.
       operationId: swimblocks.almanac.v1.AlmanacService.ListMeets
       parameters:
         - name: max_page_size
           in: query
-          description: "The most Meets to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Meets to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
           schema:
             type: integer
             title: max_page_size
@@ -1241,13 +1300,20 @@ paths:
             title: page_token
         - name: filter
           in: query
-          description: "A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,\r\n `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case\r\n and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in\r\n Toronto. For example, long-course Meets in May 2027:\r\n `start_date >= \"2027-05-01\" && start_date <= \"2027-05-31\" && course == \"LCM\"`."
+          description: |-
+            A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
+             `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
+             and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
+             Toronto. For example, long-course Meets in May 2027:
+             `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
           schema:
             type: string
             title: filter
         - name: order_by
           in: query
-          description: "The order: empty for start date, earliest first, or `update_time desc` for the most\r\n recently changed first."
+          description: |-
+            The order: empty for start date, earliest first, or `update_time desc` for the most
+             recently changed first.
           schema:
             type: string
             title: order_by
@@ -1295,7 +1361,9 @@ paths:
       tags:
         - swimblocks.almanac.v1.AlmanacService
       summary: GetOperation
-      description: "Gets an Operation: work started by a call and done in the background, such as\r\n applying a Refresh. Operations are kept for 14 days after they finish."
+      description: |-
+        Gets an Operation: work started by a call and done in the background, such as
+         applying a Refresh. Operations are kept for 14 days after they finish.
       operationId: swimblocks.almanac.v1.AlmanacService.GetOperation
       parameters:
         - name: operation
@@ -1321,12 +1389,16 @@ paths:
       tags:
         - swimblocks.almanac.v1.AlmanacService
       summary: ListSources
-      description: "Lists Sources, ordered by ID. The collector lists them to learn each Source's settings\r\n and decide which are due."
+      description: |-
+        Lists Sources, ordered by ID. The collector lists them to learn each Source's settings
+         and decide which are due.
       operationId: swimblocks.almanac.v1.AlmanacService.ListSources
       parameters:
         - name: max_page_size
           in: query
-          description: "The most Sources to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Sources to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
           schema:
             type: integer
             title: max_page_size
@@ -1385,8 +1457,13 @@ paths:
     put:
       tags:
         - swimblocks.almanac.v1.AlmanacService
-      summary: ApplySource
-      description: "Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its\r\n health is untouched, and settings identical to the stored ones write nothing.\r\n\r\n A Source's settings change only here, from its settings file in the public repository,\r\n which the release workflow applies. A Source whose file is gone is applied with `mode`\r\n `DISABLED`."
+      summary: |-
+        Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its
+         health is untouched, and settings identical to the stored ones write nothing.
+      description: |-
+        A Source's settings change only here, from its settings file in the public repository,
+         which the release workflow applies. A Source whose file is gone is applied with `mode`
+         `DISABLED`.
       operationId: swimblocks.almanac.v1.AlmanacService.ApplySource
       parameters:
         - name: source
@@ -1420,7 +1497,9 @@ paths:
       tags:
         - swimblocks.almanac.v1.AlmanacService
       summary: ListActivities
-      description: "Lists a Source's Activities, ordered by ID. `sources/-` as the parent lists across\r\n every Source, such as everything any Source says about one swimming.ca meet."
+      description: |-
+        Lists a Source's Activities, ordered by ID. `sources/-` as the parent lists across
+         every Source, such as everything any Source says about one swimming.ca meet.
       operationId: swimblocks.almanac.v1.AlmanacService.ListActivities
       parameters:
         - name: source
@@ -1430,7 +1509,9 @@ paths:
             type: string
         - name: max_page_size
           in: query
-          description: "The most Activities to return; the service may return fewer. 0 means 100, and more\r\n than 1,000 is treated as 1,000."
+          description: |-
+            The most Activities to return; the service may return fewer. 0 means 100, and more
+             than 1,000 is treated as 1,000.
           schema:
             type: integer
             title: max_page_size
@@ -1443,7 +1524,9 @@ paths:
             title: page_token
         - name: filter
           in: query
-          description: "A CEL expression the Activities must match (AEP-160), such as\r\n `data.identifiers.exists(i, i.value == \"12345\")`."
+          description: |-
+            A CEL expression the Activities must match (AEP-160), such as
+             `data.identifiers.exists(i, i.value == "12345")`.
           schema:
             type: string
             title: filter
@@ -1496,7 +1579,9 @@ paths:
       tags:
         - swimblocks.almanac.v1.AlmanacService
       summary: ListRefreshes
-      description: "Lists a Source's Refreshes, newest first. `sources/-` as the parent lists every\r\n Source's."
+      description: |-
+        Lists a Source's Refreshes, newest first. `sources/-` as the parent lists every
+         Source's.
       operationId: swimblocks.almanac.v1.AlmanacService.ListRefreshes
       parameters:
         - name: source
@@ -1506,7 +1591,9 @@ paths:
             type: string
         - name: max_page_size
           in: query
-          description: "The most Refreshes to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          description: |-
+            The most Refreshes to return; the service may return fewer. 0 means 100, and more than
+             1,000 is treated as 1,000.
           schema:
             type: integer
             title: max_page_size
@@ -1539,8 +1626,8 @@ paths:
     post:
       tags:
         - swimblocks.almanac.v1.AlmanacService
-      summary: CreateRefresh
-      description: "Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.\r\n\r\n Errors: `FAILED_PRECONDITION` for a `DISABLED` Source."
+      summary: Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.
+      description: 'Errors: `FAILED_PRECONDITION` for a `DISABLED` Source.'
       operationId: swimblocks.almanac.v1.AlmanacService.CreateRefresh
       parameters:
         - name: source
@@ -1658,8 +1745,13 @@ paths:
     patch:
       tags:
         - swimblocks.almanac.v1.AlmanacService
-      summary: UpdateSnapshot
-      description: "Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a\r\n malformed one.\r\n\r\n Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two\r\n Activities sharing a `key`, or an Activity without a required field;\r\n `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`."
+      summary: |-
+        Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a
+         malformed one.
+      description: |-
+        Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
+         Activities sharing a `key`, or an Activity without a required field;
+         `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
       operationId: swimblocks.almanac.v1.AlmanacService.UpdateSnapshot
       parameters:
         - name: source
@@ -1674,7 +1766,9 @@ paths:
             type: string
         - name: update_mask
           in: query
-          description: "The fields to write. Empty, or `*`, writes all of them; in this version that is the\r\n only choice."
+          description: |-
+            The fields to write. Empty, or `*`, writes all of them; in this version that is the
+             only choice.
           schema:
             type: string
       requestBody:
@@ -1702,8 +1796,16 @@ paths:
     post:
       tags:
         - swimblocks.almanac.v1.AlmanacService
-      summary: ApplyRefresh
-      description: "Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the\r\n Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's\r\n Activities and reconciles the Meets they touch. Returns an Operation to follow; the\r\n Refresh's `state` shows the same progress.\r\n\r\n Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying\r\n any of its work that failed. On a finished Refresh it returns its finished Operation.\r\n\r\n Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh."
+      summary: |-
+        Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the
+         Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's
+         Activities and reconciles the Meets they touch. Returns an Operation to follow; the
+         Refresh's `state` shows the same progress.
+      description: |-
+        Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying
+         any of its work that failed. On a finished Refresh it returns its finished Operation.
+
+         Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh.
       operationId: swimblocks.almanac.v1.AlmanacService.ApplyRefresh
       parameters:
         - name: source
@@ -1751,8 +1853,11 @@ paths:
     post:
       tags:
         - swimblocks.almanac.v1.AlmanacService
-      summary: FailRefresh
-      description: "Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no\r\n Snapshot, and the Source's health shows it. The collector also fails its own Refreshes\r\n left `RUNNING` past its time limit by a run that died.\r\n\r\n Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`."
+      summary: |-
+        Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no
+         Snapshot, and the Source's health shows it. The collector also fails its own Refreshes
+         left `RUNNING` past its time limit by a run that died.
+      description: 'Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.'
       operationId: swimblocks.almanac.v1.AlmanacService.FailRefresh
       parameters:
         - name: source
@@ -1802,4 +1907,27 @@ paths:
                 $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
 tags:
   - name: swimblocks.almanac.v1.AlmanacService
-    description: "An almanac of Canadian swim meets, past and upcoming.\r\n\r\n The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes\r\n swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it\r\n found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh\r\n unpacks the Snapshot into the Source's [Activities][swimblocks.almanac.v1.Activity], and\r\n matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled\r\n from every Activity matched to it. Work that outlasts a call is followed as an\r\n [Operation][aep.api.Operation].\r\n\r\n Every request carries an OpenID Connect ID token, reads included, as\r\n `Authorization: Bearer <token>`. The service accepts tokens from a configured list of\r\n trusted issuers, each with the audience it must name, and identifies a caller by its\r\n token's issuer and subject. Each call needs a grant: permission for that caller to call\r\n that method on that resource. A caller acting for someone else names them in the\r\n `almanac-end-user` header (gRPC metadata of the same name); the request is then\r\n authorized as that end user, and only a caller granted to act for others may name one.\r\n `anonymous` is the end user who may read everything.\r\n\r\n Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid\r\n token without a grant for the method on that resource, or an end user the caller may not\r\n act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request\r\n or a filter the method does not support."
+    description: |-
+      An almanac of Canadian swim meets, past and upcoming.
+
+       The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes
+       swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it
+       found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh
+       unpacks the Snapshot into the Source's [Activities][swimblocks.almanac.v1.Activity], and
+       matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled
+       from every Activity matched to it. Work that outlasts a call is followed as an
+       [Operation][aep.api.Operation].
+
+       Every request carries an OpenID Connect ID token, reads included, as
+       `Authorization: Bearer <token>`. The service accepts tokens from a configured list of
+       trusted issuers, each with the audience it must name, and identifies a caller by its
+       token's issuer and subject. Each call needs a grant: permission for that caller to call
+       that method on that resource. A caller acting for someone else names them in the
+       `almanac-end-user` header (gRPC metadata of the same name); the request is then
+       authorized as that end user, and only a caller granted to act for others may name one.
+       `anonymous` is the end user who may read everything.
+
+       Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid
+       token without a grant for the method on that resource, or an end user the caller may not
+       act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request
+       or a filter the method does not support.

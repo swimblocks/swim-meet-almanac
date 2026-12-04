@@ -61,6 +61,28 @@ def test_reads_every_meet_on_the_listing():
     assert meet.page_revision == "fixtures/listing-ontario.html"
 
 
+def test_keeps_each_meets_status_and_type():
+    meets = {a.key: a for a in parse_listing(LISTING.read_bytes()).activities}
+    state = activity_pb2.ActivityData.ReportedState
+    seen = {
+        key: (meets[key].reported_state, meets[key].reported_state_text, meets[key].meet_type)
+        for key in ("62658", "62906", "62555", "62602")
+    }
+    assert seen == {
+        "62658": (state.ACTIVE, "Active", "Invitational (open)"),
+        "62906": (state.AWAITING_APPROVAL, "Awaiting Approval", "Invitational (closed)"),
+        "62555": (state.LISTED, "Listed", "Invitational (open)"),
+        "62602": (state.CANCELLED, "Cancelled", "Invitational (open)"),
+    }
+
+
+def test_keeps_a_status_it_does_not_know_as_text():
+    html = LISTING.read_text(encoding="utf-8").replace(">Cancelled<", ">Postponed<")
+    meet = {a.key: a for a in parse_listing(html).activities}["62602"]
+    assert meet.reported_state == activity_pb2.ActivityData.REPORTED_STATE_UNSPECIFIED
+    assert meet.reported_state_text == "Postponed"
+
+
 def test_fetches_only_the_months_the_first_page_does_not_show():
     fetcher = FixtureFetcher({listing_url("63456"): LISTING}, fallback=months_are_empty)
     snapshot = SwimmingCa().collect(ONTARIO, fetcher, TODAY)

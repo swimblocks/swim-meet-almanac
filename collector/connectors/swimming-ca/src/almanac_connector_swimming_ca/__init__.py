@@ -47,6 +47,14 @@ COURSES = {
 }
 
 Kind = activity_pb2.ActivityData.Kind
+ReportedState = activity_pb2.ActivityData.ReportedState
+# The listing's statuses. Any other is kept as text only, with the state unset.
+STATES = {
+    "Awaiting Approval": ReportedState.AWAITING_APPROVAL,
+    "Listed": ReportedState.LISTED,
+    "Active": ReportedState.ACTIVE,
+    "Cancelled": ReportedState.CANCELLED,
+}
 
 
 def listing_url(province: str, month: str = "") -> str:
@@ -144,7 +152,7 @@ def _activity(row: Tag, year: int, month: int, province_code: str) -> activity_p
     cells = row.find_all("td", recursive=False)
     if len(cells) < len(COLUMNS):
         raise ParseError(f"a meet row with {len(cells)} cells")
-    dates, name, _governing_body, club, course, meet_type, *_ = (
+    dates, name, _governing_body, club, course, meet_type, state, *_ = (
         cell.get_text(" ", strip=True) for cell in cells
     )
     link = cells[1].find("a", href=True)
@@ -161,6 +169,9 @@ def _activity(row: Tag, year: int, month: int, province_code: str) -> activity_p
         host_name=club,
         province=province_code,
         course=COURSES.get(course, activity_pb2.COURSE_UNSPECIFIED),
+        reported_state=STATES.get(state, ReportedState.REPORTED_STATE_UNSPECIFIED),
+        reported_state_text=state,
+        meet_type=meet_type,
         identifiers=[
             activity_pb2.Identifier(
                 system=MEET_SYSTEM, value=meet[1], use=activity_pb2.Identifier.OFFICIAL

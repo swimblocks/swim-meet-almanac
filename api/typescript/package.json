@@ -1,0 +1,22 @@
+{
+  "name": "@swimblocks/almanac-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript client for the swim meet almanac API: types generated from its OpenAPI document, and openapi-fetch. Used by the frontend; not published.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../openapi/almanac.openapi.yaml --output src/schema.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

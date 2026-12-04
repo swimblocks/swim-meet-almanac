@@ -1,0 +1,1805 @@
+openapi: 3.1.0
+info:
+  title: swimblocks.almanac.v1
+  version: v1
+  contact:
+    name: SwimBlocks
+    url: https://github.com/swimblocks/swim-meet-almanac
+  description: API documentation for swimblocks.almanac.v1
+components:
+  securitySchemes:
+    oidc_id_token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        An OpenID Connect ID token from one of the service's trusted issuers, naming the audience that issuer is configured with, sent as `Authorization: Bearer <token>`. Every request needs one, reads included. A caller acting for someone else also names them in the `almanac-end-user` header.
+  schemas:
+    aep.api.IdempotencyKey:
+      type: object
+      properties:
+        key:
+          type: string
+          title: key
+          description: |-
+            The unique key to use for idempotency.
+             string key = 1;
+        first_sent:
+          title: first_sent
+          description: |-
+            The timestamp at which the first request was sent.
+
+             If this is further in the past than the lifetime of the idempotency key
+             (which *may* exceed the annotated minimum lifetime), the server *must*
+             return an error.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: IdempotencyKey
+      required:
+        - key
+        - first_sent
+      additionalProperties: false
+      description: |-
+        Used to identify a request as idempotent.
+
+         IdempotencyKey fields must be annotated with an
+         `(aep.api.FieldBehavior).minimum_lifetime` field specifying the guaranteed
+         minimum duration for which the key will be respected.
+    aep.api.Operation:
+      type: object
+      not:
+        required:
+          - error
+          - response
+      properties:
+        path:
+          type: string
+          title: path
+          description: |-
+            The server-assigned path, which is only unique within the same service that
+             originally returns it. If you use the default HTTP mapping, the
+             `path` should be a resource path ending with `operations/{unique_id}`.
+        metadata:
+          title: metadata
+          description: |-
+            Service-specific metadata associated with the operation.  It typically
+             contains progress information and common metadata such as create time.
+             Some services might not provide such metadata.  Any method that returns a
+             long-running operation should document the metadata type, if any.
+          $ref: '#/components/schemas/google.protobuf.Any'
+        done:
+          type: boolean
+          title: done
+          description: |-
+            If the value is `false`, it means the operation is still in progress.
+             If `true`, the operation is completed, and either `error` or `response` is
+             available.
+        error:
+          title: error
+          description: The error result of the operation in case of failure or cancellation.
+          $ref: '#/components/schemas/aep.api.ProblemDetails'
+        response:
+          title: response
+          description: |-
+            The normal response of the operation in case of success.  If the original
+             method returns no data on success, such as `Delete`, the response is
+             `google.protobuf.Empty`.  If the original method is standard
+             `Get`/`Create`/`Update`, the response should be the resource.  For other
+             methods, the response should have the type `XxxResponse`, where `Xxx`
+             is the original method name.  For example, if the original method name
+             is `TakeSnapshot()`, the inferred response type is
+             `TakeSnapshotResponse`.
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: Operation
+      additionalProperties: false
+      description: |-
+        This resource represents a long-running operation that is the result of a
+         network API call.
+
+        At most one of `error`, `response` may be set.
+    aep.api.ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          title: type
+          format: uri
+          description: |-
+            A URI reference that identifies the problem type.
+
+             Consumers **must** use the "type" URI (after resolution, if necessary) as
+             the problem type's primary identifier.
+
+             When this member is not present, its value is assumed to be "about:blank".
+
+             If the type URI is a locator (e.g., those with an "http" or "https"
+             scheme), dereferencing it **should** provide human-readable documentation
+             for the problem type (e.g., using HTML). However, consumers **should not**
+             automatically dereference the type URI, unless they do so when
+             providing information to developers (e.g., when a debugging tool is in
+             use).
+
+             When "type" contains a relative URI, it is resolved relative to the
+             document's base URI, as per [URI], Section 5. However, using relative URIs
+             can cause confusion, and they might not be handled correctly by all
+             implementations.
+
+             For example, if the two resources "https://api.example.org/foo/bar/123" and
+             "https://api.example.org/widget/456" both respond with a "type" equal to
+             the relative URI reference "example-problem", when resolved they will
+             identify different resources
+             ("https://api.example.org/foo/bar/example-problem" and
+             "https://api.example.org/widget/example-problem", respectively). As a
+             result, it is RECOMMENDED that absolute URIs be used in "type" when
+             possible and that when relative URIs are used, they include the full path
+             (e.g., "/types/123").
+
+             The type URI is allowed to be a non-resolvable URI. For example, the tag
+             URI scheme [TAG] can be used to uniquely identify problem types:
+
+               `tag:example@example.org,2021-09-17:OutOfLuck`
+
+             However, resolvable type URIs are encouraged by this specification because
+             it might become desirable to resolve the URI in the future. For example, if
+             an API designer used the URI above and later adopted a tool that resolves
+             type URIs to discover information about the error, taking advantage of that
+             capability would require switching to a resolvable URI, creating a new
+             identity for the problem type and thus introducing a breaking change.
+        status:
+          type: integer
+          title: status
+          format: int32
+          description: |-
+            Indicates the HTTP status code generated by the origin server for this
+             occurrence of the problem.
+
+             The "status" member, if present, is only advisory; it conveys the HTTP
+             status code used for the convenience of the consumer. Generators **must**
+             use the same status code in the actual HTTP response, to assure that
+             generic HTTP software that does not understand this format still behaves
+             correctly. See Section 5 for further caveats regarding its use.
+
+             Consumers can use the status member to determine what the original status
+             code used by the generator was when it has been changed (e.g., by an
+             intermediary or cache) and when a message's content is persisted without
+             HTTP information. Generic HTTP software will still use the HTTP status
+             code.
+        title:
+          type: string
+          title: title
+          description: |-
+            Contains a short, human-readable summary of the problem type.
+
+             It **should not** change from occurrence to occurrence of the problem,
+             except for localization (e.g., using proactive content negotiation; see
+             [HTTP], Section 12.1).
+
+             The "title" string is advisory and is included only for users who are
+             unaware of and cannot discover the semantics of the type URI (e.g., during
+             offline log analysis).
+        detail:
+          type: string
+          title: detail
+          description: |-
+            Contains a human-readable explanation specific to this occurrence of the
+             problem.
+
+             The "detail" string, if present, ought to focus on helping the client
+             correct the problem, rather than giving debugging information.
+
+             Consumers **should not** parse the "detail" member for information;
+             extensions are more suitable and less error-prone ways to obtain such
+             information.
+        instance:
+          type: string
+          title: instance
+          format: uri
+          description: |-
+            Contains a URI reference that identifies the specific occurrence of the
+             problem.
+
+             When the "instance" URI is dereferenceable, the problem details object can
+             be fetched from it. It might also return information about the problem
+             occurrence in other formats through use of proactive content negotiation
+             (see [HTTP], Section 12.5.1).
+
+             When the "instance" URI is not dereferenceable, it serves as a unique
+             identifier for the problem occurrence that may be of significance to the
+             server but is opaque to the client.
+
+             When "instance" contains a relative URI, it is resolved relative to the
+             document's base URI, as per [URI], Section 5. However, using relative URIs
+             can cause confusion, and they might not be handled correctly by all
+             implementations.
+
+             For example, if the two resources "https://api.example.org/foo/bar/123" and
+             "https://api.example.org/widget/456" both respond with an "instance" equal
+             to the relative URI reference "example-instance", when resolved they will
+             identify different resources
+             ("https://api.example.org/foo/bar/example-instance" and
+             "https://api.example.org/widget/example-instance", respectively). As a
+             result, it is RECOMMENDED that absolute URIs be used in "instance" when
+             possible, and that when relative URIs are used, they include the full path
+             (e.g., "/instances/123").
+        extra_details:
+          title: extra_details
+          description: |-
+            Additional details about the problem.
+
+             APIs using `additional_details` **should** also populate the applicable
+             top-field fields of ProblemDetails; `additional_details` **should not** be
+             used as a substitute for ProblemDetails.
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: ProblemDetails
+      additionalProperties: false
+      description: |-
+        ProblemDetails corresponds to the structure described by RFC 9457.
+
+         The documentation of each field is drawn directly from RFC 9457 (edited only
+         for formatting and to remove type information redundant with field type).
+
+         It is intended to be used as the contents of the `details` field of a
+         google.rpc.Status.
+
+         The `additional_details` field is provided for APIs which need to provide
+         additional structured error information.
+    google.protobuf.Any:
+      type: object
+      properties:
+        '@type':
+          type: string
+          description: A URL/resource name that uniquely identifies the type of the serialized message.
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+    google.protobuf.Duration:
+      type: string
+      pattern: ^-?[0-9]+(\.[0-9]{1,9})?s$
+      description: A signed duration in seconds, with up to nine fractional digits and an `s` suffix (for example, `3s` or `-0.001s`).
+    google.protobuf.FieldMask:
+      type: string
+      description: Comma-separated field paths in lowerCamelCase (for example, `user.displayName,photo`).
+    google.protobuf.ListValue:
+      type: array
+      items:
+        $ref: '#/components/schemas/google.protobuf.Value'
+      description: A JSON array whose elements may be any JSON value.
+    google.protobuf.NullValue:
+      type: "null"
+      title: NullValue
+      description: The JSON `null` value.
+    google.protobuf.Struct:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/google.protobuf.Value'
+      description: A JSON object whose property values may be any JSON value.
+    google.protobuf.Timestamp:
+      type: string
+      examples:
+        - "2023-01-15T01:30:15.01Z"
+        - "2024-12-25T12:00:00Z"
+      format: date-time
+      description: A point in time in RFC 3339 format, with up to nanosecond precision. Output uses UTC (`Z`); input may use an offset from UTC.
+    google.protobuf.Value:
+      oneOf:
+        - type: "null"
+        - type: number
+        - type: string
+        - type: boolean
+        - type: array
+        - type: object
+          additionalProperties: true
+      description: 'Any JSON value: `null`, number, string, boolean, array, or object.'
+    google.rpc.Status:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: The status code, which should be an enum value of google.rpc.Code.
+        message:
+          type: string
+          description: A developer-facing error message.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Any'
+          description: A list of messages that carry the error details.
+      description: The Status type defines a logical error model suitable for gRPC and REST APIs.
+    google.type.Date:
+      type: object
+      properties:
+        year:
+          type: integer
+          title: year
+          format: int32
+          description: |-
+            Year of the date. Must be from 1 to 9999, or 0 to specify a date without
+             a year.
+        month:
+          type: integer
+          title: month
+          format: int32
+          description: |-
+            Month of a year. Must be from 1 to 12, or 0 to specify a year without a
+             month and day.
+        day:
+          type: integer
+          title: day
+          format: int32
+          description: |-
+            Day of a month. Must be from 1 to 31 and valid for the year and month, or 0
+             to specify a year by itself or a year and month where the day isn't
+             significant.
+      title: Date
+      additionalProperties: false
+      description: |-
+        Represents a whole or partial calendar date, such as a birthday. The time of
+         day and time zone are either specified elsewhere or are insignificant. The
+         date is relative to the Gregorian Calendar. This can represent one of the
+         following:
+
+         * A full date, with non-zero year, month, and day values.
+         * A month and day, with a zero year (for example, an anniversary).
+         * A year on its own, with a zero month and a zero day.
+         * A year and month, with a zero day (for example, a credit card expiration
+           date).
+
+         Related types:
+
+         * [google.type.TimeOfDay][google.type.TimeOfDay]
+         * [google.type.DateTime][google.type.DateTime]
+         * [google.protobuf.Timestamp][google.protobuf.Timestamp]
+    swimblocks.almanac.v1.Activity:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Activity's path, `sources/{source}/activities/{activity}`.
+        id:
+          type: string
+          title: id
+          description: "The Activity's ID: the first 26 characters of the lowercase base32 SHA-256 of\r\n `data.key`, so the same key always reaches the same Activity. 26 characters from `a`-`z`\r\n and `2`-`7`."
+        data:
+          title: data
+          description: "What the Source says about the Activity, from the newest applied Snapshot that listed\r\n it."
+          $ref: '#/components/schemas/swimblocks.almanac.v1.ActivityData'
+        state:
+          title: state
+          description: Whether the Source still lists the Activity.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Activity.State'
+        gone_time:
+          title: gone_time
+          description: When the Activity became `GONE`. Unset while it is `CURRENT`.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        meet:
+          type: string
+          title: meet
+          description: "The Meet the Activity is matched to. Unset for an Activity that is not a meet, or not\r\n matched yet."
+        refresh:
+          type: string
+          title: refresh
+          description: The applied Refresh that last changed `data`.
+        create_time:
+          title: create_time
+          description: When a Snapshot first listed the Activity.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        update_time:
+          title: update_time
+          description: When the Activity last changed.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: Activity
+      additionalProperties: false
+      description: "One swimming activity a Source announces, kept across its Refreshes: a meet, a time\r\n trial, a camp or a team social, with dates. It is not called an event because in the\r\n almanac an event is a numbered race in a meet's program. Only an Activity of kind `MEET`\r\n is matched to a [Meet][swimblocks.almanac.v1.Meet].\r\n\r\n The service keeps Activities from Snapshots: applying a Refresh creates or updates each\r\n Activity its Snapshot lists and marks the rest `GONE`."
+    swimblocks.almanac.v1.Activity.State:
+      type: string
+      title: State
+      enum:
+        - STATE_UNSPECIFIED
+        - CURRENT
+        - GONE
+      description: Whether the Source still lists an Activity.
+    swimblocks.almanac.v1.ActivityData:
+      type: object
+      properties:
+        key:
+          type: string
+          title: key
+          description: "The Source's own key for the Activity, unique among its Activities and stable across\r\n its Refreshes, such as a swimming.ca meet ID or a platform's event slug."
+        name:
+          type: string
+          title: name
+          description: The Activity's name, as the Source gives it.
+        kind:
+          title: kind
+          description: What kind of activity it is.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.ActivityData.Kind'
+        start_date:
+          title: start_date
+          description: The first day. Unset when the Source gives no full date.
+          $ref: '#/components/schemas/google.type.Date'
+        end_date:
+          title: end_date
+          description: The last day. Unset when the Source gives no full date.
+          $ref: '#/components/schemas/google.type.Date'
+        host_name:
+          type: string
+          title: host_name
+          description: The host, as the Source names it.
+        pool:
+          type: string
+          title: pool
+          description: The pool, as the Source names it.
+        location:
+          type: string
+          title: location
+          description: 'Where the pool is, as the Source gives it: usually a town or city.'
+        province:
+          type: string
+          title: province
+          description: The province, state or other subdivision, as an ISO 3166-2 code, such as `CA-ON`.
+        course:
+          title: course
+          description: The pool's course.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Course'
+        identifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Identifier'
+          title: identifiers
+          description: "The identifiers the Source shows for the Activity, such as the swimming.ca meet ID a\r\n club's page links to."
+        page_uri:
+          type: string
+          title: page_uri
+          description: The page the Activity was read from.
+        page_revision:
+          type: string
+          title: page_revision
+          description: "The fetch service revision of that page that the Activity was read from, such as\r\n `resources/{resource}/revisions/{revision}`."
+      title: ActivityData
+      additionalProperties: false
+      description: "What a Source says about one Activity: an entry of a\r\n [Snapshot][swimblocks.almanac.v1.Snapshot], and an Activity's `data`."
+    swimblocks.almanac.v1.ActivityData.Kind:
+      type: string
+      title: Kind
+      enum:
+        - KIND_UNSPECIFIED
+        - MEET
+        - TIME_TRIAL
+        - CAMP
+        - SOCIAL
+        - OTHER
+      description: What kind of activity it is.
+    swimblocks.almanac.v1.ApplyRefreshRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+        end_time:
+          title: end_time
+          description: When the run ended. Ignored when the Refresh has already been applied.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        counts:
+          title: counts
+          description: What the run did. Ignored when the Refresh has already been applied.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
+      title: ApplyRefreshRequest
+      additionalProperties: false
+      description: The request of [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh].
+    swimblocks.almanac.v1.ApplySourceRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Source's path, `sources/{source}`.
+        source:
+          title: source
+          description: The Source's settings.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
+      title: ApplySourceRequest
+      additionalProperties: false
+      description: The request of [ApplySource][swimblocks.almanac.v1.AlmanacService.ApplySource].
+    swimblocks.almanac.v1.Course:
+      type: string
+      title: Course
+      enum:
+        - COURSE_UNSPECIFIED
+        - SCM
+        - LCM
+        - SCY
+      description: The length of a pool, as a meet uses it.
+    swimblocks.almanac.v1.CreateRefreshRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          title: parent
+          description: The Source being run, `sources/{source}`.
+        refresh:
+          title: refresh
+          description: 'The Refresh: its `start_time`.'
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+        request_id:
+          title: request_id
+          description: "Makes a retried call take effect once: a call with the same key returns the Refresh the\r\n first one created."
+          $ref: '#/components/schemas/aep.api.IdempotencyKey'
+      title: CreateRefreshRequest
+      additionalProperties: false
+      description: The request of [CreateRefresh][swimblocks.almanac.v1.AlmanacService.CreateRefresh].
+    swimblocks.almanac.v1.FailRefreshRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+        failure:
+          title: failure
+          description: Why the run failed.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Failure'
+        end_time:
+          title: end_time
+          description: When the run ended.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        counts:
+          title: counts
+          description: What the run did before it failed.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
+      title: FailRefreshRequest
+      additionalProperties: false
+      description: The request of [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+    swimblocks.almanac.v1.GetActivityRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Activity's path, `sources/{source}/activities/{activity}`.
+      title: GetActivityRequest
+      additionalProperties: false
+      description: The request of [GetActivity][swimblocks.almanac.v1.AlmanacService.GetActivity].
+    swimblocks.almanac.v1.GetMeetRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Meet's path, `meets/{meet}`.
+      title: GetMeetRequest
+      additionalProperties: false
+      description: The request of [GetMeet][swimblocks.almanac.v1.AlmanacService.GetMeet].
+    swimblocks.almanac.v1.GetOperationRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Operation's path, `operations/{operation}`.
+      title: GetOperationRequest
+      additionalProperties: false
+      description: The request of [GetOperation][swimblocks.almanac.v1.AlmanacService.GetOperation].
+    swimblocks.almanac.v1.GetRefreshRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+      title: GetRefreshRequest
+      additionalProperties: false
+      description: The request of [GetRefresh][swimblocks.almanac.v1.AlmanacService.GetRefresh].
+    swimblocks.almanac.v1.GetSnapshotRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+      title: GetSnapshotRequest
+      additionalProperties: false
+      description: The request of [GetSnapshot][swimblocks.almanac.v1.AlmanacService.GetSnapshot].
+    swimblocks.almanac.v1.GetSourceRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Source's path, `sources/{source}`.
+      title: GetSourceRequest
+      additionalProperties: false
+      description: The request of [GetSource][swimblocks.almanac.v1.AlmanacService.GetSource].
+    swimblocks.almanac.v1.Identifier:
+      type: object
+      properties:
+        system:
+          type: string
+          title: system
+          description: "The system the identifier belongs to, as a URI:\r\n\r\n - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.\r\n - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction\r\n   number.\r\n - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings."
+        value:
+          type: string
+          title: value
+          description: The identifier, as the system writes it.
+        use:
+          title: use
+          description: How the identifier is used.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Identifier.Use'
+      title: Identifier
+      additionalProperties: false
+      description: An identifier a meet is known by elsewhere, after FHIR's Identifier type.
+    swimblocks.almanac.v1.Identifier.Use:
+      type: string
+      title: Use
+      enum:
+        - USE_UNSPECIFIED
+        - USUAL
+        - OFFICIAL
+        - TEMP
+        - SECONDARY
+        - OLD
+      description: How an identifier is used, as FHIR's `use`.
+    swimblocks.almanac.v1.ListActivitiesRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          title: parent
+          description: The Source, `sources/{source}`, or `sources/-` for every Source.
+        max_page_size:
+          type: integer
+          title: max_page_size
+          format: int32
+          description: "The most Activities to return; the service may return fewer. 0 means 100, and more\r\n than 1,000 is treated as 1,000."
+        page_token:
+          type: string
+          title: page_token
+          description: The `next_page_token` of the previous page, to get the next one.
+        filter:
+          type: string
+          title: filter
+          description: "A CEL expression the Activities must match (AEP-160), such as\r\n `data.identifiers.exists(i, i.value == \"12345\")`."
+      title: ListActivitiesRequest
+      additionalProperties: false
+      description: The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
+    swimblocks.almanac.v1.ListActivitiesResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Activity'
+          title: results
+          description: The Activities.
+        next_page_token:
+          type: string
+          title: next_page_token
+          description: The token for the next page. Empty on the last page.
+      title: ListActivitiesResponse
+      additionalProperties: false
+      description: The response of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
+    swimblocks.almanac.v1.ListMeetsRequest:
+      type: object
+      properties:
+        max_page_size:
+          type: integer
+          title: max_page_size
+          format: int32
+          description: "The most Meets to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+        page_token:
+          type: string
+          title: page_token
+          description: The `next_page_token` of the previous page, to get the next one.
+        filter:
+          type: string
+          title: filter
+          description: "A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,\r\n `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case\r\n and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in\r\n Toronto. For example, long-course Meets in May 2027:\r\n `start_date >= \"2027-05-01\" && start_date <= \"2027-05-31\" && course == \"LCM\"`."
+        order_by:
+          type: string
+          title: order_by
+          description: "The order: empty for start date, earliest first, or `update_time desc` for the most\r\n recently changed first."
+      title: ListMeetsRequest
+      additionalProperties: false
+      description: The request of [ListMeets][swimblocks.almanac.v1.AlmanacService.ListMeets].
+    swimblocks.almanac.v1.ListMeetsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Meet'
+          title: results
+          description: The Meets.
+        next_page_token:
+          type: string
+          title: next_page_token
+          description: The token for the next page. Empty on the last page.
+      title: ListMeetsResponse
+      additionalProperties: false
+      description: The response of [ListMeets][swimblocks.almanac.v1.AlmanacService.ListMeets].
+    swimblocks.almanac.v1.ListRefreshesRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          title: parent
+          description: The Source, `sources/{source}`, or `sources/-` for every Source.
+        max_page_size:
+          type: integer
+          title: max_page_size
+          format: int32
+          description: "The most Refreshes to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+        page_token:
+          type: string
+          title: page_token
+          description: The `next_page_token` of the previous page, to get the next one.
+        filter:
+          type: string
+          title: filter
+          description: A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`.
+      title: ListRefreshesRequest
+      additionalProperties: false
+      description: The request of [ListRefreshes][swimblocks.almanac.v1.AlmanacService.ListRefreshes].
+    swimblocks.almanac.v1.ListRefreshesResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+          title: results
+          description: The Refreshes.
+        next_page_token:
+          type: string
+          title: next_page_token
+          description: The token for the next page. Empty on the last page.
+      title: ListRefreshesResponse
+      additionalProperties: false
+      description: The response of [ListRefreshes][swimblocks.almanac.v1.AlmanacService.ListRefreshes].
+    swimblocks.almanac.v1.ListSourcesRequest:
+      type: object
+      properties:
+        max_page_size:
+          type: integer
+          title: max_page_size
+          format: int32
+          description: "The most Sources to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+        page_token:
+          type: string
+          title: page_token
+          description: The `next_page_token` of the previous page, to get the next one.
+        filter:
+          type: string
+          title: filter
+          description: A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`.
+      title: ListSourcesRequest
+      additionalProperties: false
+      description: The request of [ListSources][swimblocks.almanac.v1.AlmanacService.ListSources].
+    swimblocks.almanac.v1.ListSourcesResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
+          title: results
+          description: The Sources.
+        next_page_token:
+          type: string
+          title: next_page_token
+          description: The token for the next page. Empty on the last page.
+      title: ListSourcesResponse
+      additionalProperties: false
+      description: The response of [ListSources][swimblocks.almanac.v1.AlmanacService.ListSources].
+    swimblocks.almanac.v1.Meet:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Meet's path, `meets/{meet}`.
+        id:
+          type: string
+          title: id
+          description: 'The Meet''s ID: a lowercase ULID, 26 characters, opaque and permanent.'
+        slug:
+          type: string
+          title: slug
+          description: "The Meet's name in the website's URL, `<start date>-<name>`, such as\r\n `2027-02-12-winter-invitational`. Unique, and never given to another Meet."
+        previous_slugs:
+          type: array
+          items:
+            type: string
+          title: previous_slugs
+          description: The Meet's earlier slugs, which still lead to it.
+        identifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Identifier'
+          title: identifiers
+          description: The identifiers the Meet is known by elsewhere.
+        name:
+          type: string
+          title: name
+          description: The Meet's name.
+        start_date:
+          title: start_date
+          description: The first day. Unset when no Source gives a full date.
+          $ref: '#/components/schemas/google.type.Date'
+        end_date:
+          title: end_date
+          description: The last day. Unset when no Source gives a full date.
+          $ref: '#/components/schemas/google.type.Date'
+        host_name:
+          type: string
+          title: host_name
+          description: The host, by name.
+        pool:
+          type: string
+          title: pool
+          description: The pool, by name.
+        location:
+          type: string
+          title: location
+          description: 'Where the pool is: usually a town or city.'
+        province:
+          type: string
+          title: province
+          description: The province, state or other subdivision, as an ISO 3166-2 code, such as `CA-ON`.
+        course:
+          title: course
+          description: The pool's course.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Course'
+        fact_sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.Meet.FactSource'
+          title: fact_sources
+          description: Where each fact above came from.
+        state:
+          title: state
+          description: Where the Meet is in its life.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Meet.State'
+        scope:
+          title: scope
+          description: Where the Meet is, relative to the home province, from `province`.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Meet.Scope'
+        activities:
+          type: array
+          items:
+            type: string
+          title: activities
+          description: The Activities the Meet is reconciled from.
+        create_time:
+          title: create_time
+          description: When the Meet was created.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        update_time:
+          title: update_time
+          description: When the Meet last changed.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: Meet
+      additionalProperties: false
+      description: "The best information the almanac has about one real meet, reconciled from every Activity\r\n matched to it. Each fact is decided by the almanac's authority rules and records which\r\n Activity it came from. A Meet is never deleted."
+    swimblocks.almanac.v1.Meet.Authority:
+      type: string
+      title: Authority
+      enum:
+        - AUTHORITY_UNSPECIFIED
+        - SANCTIONING_BODY
+        - HOST
+        - OTHER
+        - OVERRIDE
+      description: How much a fact's source is trusted, most first.
+    swimblocks.almanac.v1.Meet.FactSource:
+      type: object
+      properties:
+        field:
+          type: string
+          title: field
+          description: The fact's field name, such as `start_date`.
+        activity:
+          type: string
+          title: activity
+          description: The Activity the value came from. Unset for an override.
+        authority:
+          title: authority
+          description: How much that source is trusted.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Meet.Authority'
+      title: FactSource
+      additionalProperties: false
+      description: Where one of a Meet's facts came from.
+    swimblocks.almanac.v1.Meet.Scope:
+      type: string
+      title: Scope
+      enum:
+        - SCOPE_UNSPECIFIED
+        - IN_PROVINCE
+        - OUT_OF_PROVINCE
+        - OUT_OF_COUNTRY
+      description: Where a Meet is, relative to the almanac's home province.
+    swimblocks.almanac.v1.Meet.State:
+      type: string
+      title: State
+      enum:
+        - STATE_UNSPECIFIED
+        - PLANNED
+        - LISTED
+        - SANCTIONED
+        - COMPLETED
+        - CANCELLED
+        - REPLACED
+      description: Where a Meet is in its life (AEP-216).
+    swimblocks.almanac.v1.Refresh:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+        id:
+          type: string
+          title: id
+          description: |-
+            The Refresh's ID: a lowercase ULID, 26 characters, so IDs sort in the order the
+             Refreshes were created.
+        state:
+          title: state
+          description: Where the Refresh is in its life.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.State'
+        start_time:
+          title: start_time
+          description: When the collector started the run.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        end_time:
+          title: end_time
+          description: |-
+            When the run ended: set by
+             [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh] or
+             [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        counts:
+          title: counts
+          description: |-
+            What the run did: set by
+             [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh] or
+             [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
+        failure:
+          title: failure
+          description: Why the Refresh failed. Set only when it is `FAILED`.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Failure'
+        apply_operation:
+          type: string
+          title: apply_operation
+          description: |-
+            The Operation that applies the Refresh, `operations/{operation}`. Set once it has been
+             applied.
+        create_time:
+          title: create_time
+          description: When the Refresh was created.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        update_time:
+          title: update_time
+          description: When the Refresh last changed.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: Refresh
+      additionalProperties: false
+      description: |-
+        One run of a Source by the collector, whether it succeeded or not.
+
+         The collector creates a Refresh when it starts reading the site, `RUNNING`; writes its
+         [Snapshot][swimblocks.almanac.v1.Snapshot]; and then applies it with
+         [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh], or reports a failed
+         run with [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh]. A failed run
+         writes no Snapshot, but its Refresh still shows that the Source is failing.
+
+         A Source's Refreshes are applied in the order they were created. One still `APPLYING`
+         when a newer one has been applied becomes `SUPERSEDED`, so a delayed retry never undoes
+         newer data.
+    swimblocks.almanac.v1.Refresh.Counts:
+      type: object
+      properties:
+        pages_fetched:
+          type: integer
+          title: pages_fetched
+          format: int32
+          description: Pages fetched with new content.
+        pages_unchanged:
+          type: integer
+          title: pages_unchanged
+          format: int32
+          description: Pages fetched whose content had not changed.
+        pages_failed:
+          type: integer
+          title: pages_failed
+          format: int32
+          description: Pages that could not be fetched.
+        activities_found:
+          type: integer
+          title: activities_found
+          format: int32
+          description: 'Activities found: the Snapshot''s size.'
+      title: Counts
+      additionalProperties: false
+      description: What a run did, as the collector counts it.
+    swimblocks.almanac.v1.Refresh.Failure:
+      type: object
+      properties:
+        reason:
+          title: reason
+          description: The kind of failure.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Failure.Reason'
+        detail:
+          type: string
+          title: detail
+          description: |-
+            A description of the failure for people. Its wording may change; use `reason` in
+             code.
+      title: Failure
+      additionalProperties: false
+      description: Why a Refresh failed.
+    swimblocks.almanac.v1.Refresh.Failure.Reason:
+      type: string
+      title: Reason
+      enum:
+        - REASON_UNSPECIFIED
+        - TIMEOUT
+        - FETCH
+        - PARSE
+        - CRASH
+        - APPLY
+      description: The kind of failure.
+    swimblocks.almanac.v1.Refresh.State:
+      type: string
+      title: State
+      enum:
+        - STATE_UNSPECIFIED
+        - RUNNING
+        - APPLYING
+        - SUCCEEDED
+        - FAILED
+        - SUPERSEDED
+      description: Where a Refresh is in its life (AEP-216).
+    swimblocks.almanac.v1.Snapshot:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/swimblocks.almanac.v1.ActivityData'
+          title: activities
+          description: Every Activity the Refresh found, as the Source gives it.
+        create_time:
+          title: create_time
+          description: When the Snapshot was first written.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        update_time:
+          title: update_time
+          description: When the Snapshot was last written.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: Snapshot
+      additionalProperties: false
+      description: |-
+        A Refresh's Snapshot (AEP-156 singleton): every Activity the Refresh found. Anything the
+         Snapshot does not list is gone from the Source.
+
+         It can be written only while its Refresh is `RUNNING`. It holds at most 5,000 Activities
+         and 4 MiB encoded, and each Activity's `key` is unique in it.
+    swimblocks.almanac.v1.Source:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Source's path, `sources/{source}`, such as `sources/row`.
+        id:
+          type: string
+          title: id
+          description: |-
+            The Source's ID, chosen when it is added and never changed: lowercase letters, digits
+             and hyphens, such as `row` or `swimming-ca`. Its settings file is named after it.
+        display_name:
+          type: string
+          title: display_name
+          description: The Source's name for people, such as `Region of Waterloo Swim Club`.
+        kind:
+          title: kind
+          description: What kind of publisher the Source is.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Source.Kind'
+        connector:
+          type: string
+          title: connector
+          description: The collector's connector that reads the Source, such as `sportsengine-motion`.
+        connector_options:
+          title: connector_options
+          description: |-
+            The connector's own settings, such as the team a platform knows the club by. Each
+             connector documents its own.
+          $ref: '#/components/schemas/google.protobuf.Struct'
+        mode:
+          title: mode
+          description: How the Source's Activities reach the almanac.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Source.Mode'
+        refresh_interval:
+          title: refresh_interval
+          description: How often the collector reads a `PULL` Source, such as `86400s`.
+          $ref: '#/components/schemas/google.protobuf.Duration'
+        club:
+          type: string
+          title: club
+          description: For a club's own site, the club's path, such as `clubs/row`.
+        watched_url_patterns:
+          type: array
+          items:
+            type: string
+          title: watched_url_patterns
+          description: |-
+            The URL patterns the Source's access depends on: the pages whose `robots.txt` rules and
+             terms are watched for changes.
+        untrusted_fields:
+          type: array
+          items:
+            type: string
+          title: untrusted_fields
+          description: |-
+            The Meet facts this Source never supplies, by field name, such as `course`. Its
+             Activities' values for them are ignored when Meets are reconciled.
+        last_refresh:
+          type: string
+          title: last_refresh
+          description: The Source's newest Refresh, whatever its state.
+        last_successful_refresh:
+          type: string
+          title: last_successful_refresh
+          description: The Source's newest Refresh that `SUCCEEDED`.
+        consecutive_failures:
+          type: integer
+          title: consecutive_failures
+          format: int32
+          description: |-
+            How many of the Source's newest Refreshes `FAILED` in a row. 0 when the newest finished
+             Refresh succeeded.
+        create_time:
+          title: create_time
+          description: When the Source was added.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        update_time:
+          title: update_time
+          description: When the Source's settings or health last changed.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+      title: Source
+      additionalProperties: false
+      description: |-
+        A site that publishes Activities: swimming.ca's listings, a governing body's calendar, or
+         one club's website. Its settings come from its settings file in the public repository,
+         applied with [ApplySource][swimblocks.almanac.v1.AlmanacService.ApplySource]; its health
+         comes from its Refreshes.
+    swimblocks.almanac.v1.Source.Kind:
+      type: string
+      title: Kind
+      enum:
+        - KIND_UNSPECIFIED
+        - GOVERNING_BODY
+        - CLUB
+        - OTHER
+      description: What kind of publisher a Source is.
+    swimblocks.almanac.v1.Source.Mode:
+      type: string
+      title: Mode
+      enum:
+        - MODE_UNSPECIFIED
+        - PULL
+        - PUSH
+        - DISABLED
+      description: How a Source's Activities reach the almanac.
+    swimblocks.almanac.v1.UpdateSnapshotRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+        snapshot:
+          title: snapshot
+          description: The Snapshot.
+          $ref: '#/components/schemas/swimblocks.almanac.v1.Snapshot'
+        update_mask:
+          title: update_mask
+          description: "The fields to write. Empty, or `*`, writes all of them; in this version that is the\r\n only choice."
+          $ref: '#/components/schemas/google.protobuf.FieldMask'
+      title: UpdateSnapshotRequest
+      additionalProperties: false
+      description: The request of [UpdateSnapshot][swimblocks.almanac.v1.AlmanacService.UpdateSnapshot].
+security:
+  - oidc_id_token: []
+paths:
+  /v1/meets:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ListMeets
+      description: "Lists Meets, ordered by start date unless `order_by` asks for `update_time desc`. A\r\n Meet is found from its website URL with the filter\r\n `slug == \"x\" || \"x\" in previous_slugs`."
+      operationId: swimblocks.almanac.v1.AlmanacService.ListMeets
+      parameters:
+        - name: max_page_size
+          in: query
+          description: "The most Meets to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          schema:
+            type: integer
+            title: max_page_size
+            format: int32
+        - name: page_token
+          in: query
+          description: The `next_page_token` of the previous page, to get the next one.
+          schema:
+            type: string
+            title: page_token
+        - name: filter
+          in: query
+          description: "A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,\r\n `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case\r\n and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in\r\n Toronto. For example, long-course Meets in May 2027:\r\n `start_date >= \"2027-05-01\" && start_date <= \"2027-05-31\" && course == \"LCM\"`."
+          schema:
+            type: string
+            title: filter
+        - name: order_by
+          in: query
+          description: "The order: empty for start date, earliest first, or `update_time desc` for the most\r\n recently changed first."
+          schema:
+            type: string
+            title: order_by
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.ListMeetsResponse'
+  /v1/meets/{meet}:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetMeet
+      description: Gets a Meet.
+      operationId: swimblocks.almanac.v1.AlmanacService.GetMeet
+      parameters:
+        - name: meet
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Meet'
+  /v1/operations/{operation}:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetOperation
+      description: "Gets an Operation: work started by a call and done in the background, such as\r\n applying a Refresh. Operations are kept for 14 days after they finish."
+      operationId: swimblocks.almanac.v1.AlmanacService.GetOperation
+      parameters:
+        - name: operation
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/aep.api.Operation'
+  /v1/sources:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ListSources
+      description: "Lists Sources, ordered by ID. The collector lists them to learn each Source's settings\r\n and decide which are due."
+      operationId: swimblocks.almanac.v1.AlmanacService.ListSources
+      parameters:
+        - name: max_page_size
+          in: query
+          description: "The most Sources to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          schema:
+            type: integer
+            title: max_page_size
+            format: int32
+        - name: page_token
+          in: query
+          description: The `next_page_token` of the previous page, to get the next one.
+          schema:
+            type: string
+            title: page_token
+        - name: filter
+          in: query
+          description: A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`.
+          schema:
+            type: string
+            title: filter
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.ListSourcesResponse'
+  /v1/sources/{source}:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetSource
+      description: Gets a Source.
+      operationId: swimblocks.almanac.v1.AlmanacService.GetSource
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
+    put:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ApplySource
+      description: "Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its\r\n health is untouched, and settings identical to the stored ones write nothing.\r\n\r\n A Source's settings change only here, from its settings file in the public repository,\r\n which the release workflow applies. A Source whose file is gone is applied with `mode`\r\n `DISABLED`."
+      operationId: swimblocks.almanac.v1.AlmanacService.ApplySource
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: The Source's settings.
+        content:
+          application/json:
+            schema:
+              title: source
+              description: The Source's settings.
+              $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
+  /v1/sources/{source}/activities:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ListActivities
+      description: "Lists a Source's Activities, ordered by ID. `sources/-` as the parent lists across\r\n every Source, such as everything any Source says about one swimming.ca meet."
+      operationId: swimblocks.almanac.v1.AlmanacService.ListActivities
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: max_page_size
+          in: query
+          description: "The most Activities to return; the service may return fewer. 0 means 100, and more\r\n than 1,000 is treated as 1,000."
+          schema:
+            type: integer
+            title: max_page_size
+            format: int32
+        - name: page_token
+          in: query
+          description: The `next_page_token` of the previous page, to get the next one.
+          schema:
+            type: string
+            title: page_token
+        - name: filter
+          in: query
+          description: "A CEL expression the Activities must match (AEP-160), such as\r\n `data.identifiers.exists(i, i.value == \"12345\")`."
+          schema:
+            type: string
+            title: filter
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.ListActivitiesResponse'
+  /v1/sources/{source}/activities/{activity}:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetActivity
+      description: Gets an Activity.
+      operationId: swimblocks.almanac.v1.AlmanacService.GetActivity
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: activity
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Activity'
+  /v1/sources/{source}/refreshes:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ListRefreshes
+      description: "Lists a Source's Refreshes, newest first. `sources/-` as the parent lists every\r\n Source's."
+      operationId: swimblocks.almanac.v1.AlmanacService.ListRefreshes
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: max_page_size
+          in: query
+          description: "The most Refreshes to return; the service may return fewer. 0 means 100, and more than\r\n 1,000 is treated as 1,000."
+          schema:
+            type: integer
+            title: max_page_size
+            format: int32
+        - name: page_token
+          in: query
+          description: The `next_page_token` of the previous page, to get the next one.
+          schema:
+            type: string
+            title: page_token
+        - name: filter
+          in: query
+          description: A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`.
+          schema:
+            type: string
+            title: filter
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.ListRefreshesResponse'
+    post:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: CreateRefresh
+      description: "Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.\r\n\r\n Errors: `FAILED_PRECONDITION` for a `DISABLED` Source."
+      operationId: swimblocks.almanac.v1.AlmanacService.CreateRefresh
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: request_id.key
+          in: query
+          description: |-
+            The unique key to use for idempotency.
+             string key = 1;
+          required: true
+          schema:
+            type: string
+            title: key
+        - name: request_id.first_sent
+          in: query
+          description: |-
+            The timestamp at which the first request was sent.
+
+             If this is further in the past than the lifetime of the idempotency key
+             (which *may* exceed the annotated minimum lifetime), the server *must*
+             return an error.
+          required: true
+          schema:
+            type: string
+            examples:
+              - "2023-01-15T01:30:15.01Z"
+              - "2024-12-25T12:00:00Z"
+            format: date-time
+      requestBody:
+        description: 'The Refresh: its `start_time`.'
+        content:
+          application/json:
+            schema:
+              title: refresh
+              description: 'The Refresh: its `start_time`.'
+              $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+  /v1/sources/{source}/refreshes/{refresh}:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetRefresh
+      description: Gets a Refresh.
+      operationId: swimblocks.almanac.v1.AlmanacService.GetRefresh
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refresh
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+  /v1/sources/{source}/refreshes/{refresh}/snapshot:
+    get:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: GetSnapshot
+      description: Gets a Refresh's Snapshot.
+      operationId: swimblocks.almanac.v1.AlmanacService.GetSnapshot
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refresh
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Snapshot'
+    patch:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: UpdateSnapshot
+      description: "Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a\r\n malformed one.\r\n\r\n Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two\r\n Activities sharing a `key`, or an Activity without a required field;\r\n `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`."
+      operationId: swimblocks.almanac.v1.AlmanacService.UpdateSnapshot
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refresh
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: update_mask
+          in: query
+          description: "The fields to write. Empty, or `*`, writes all of them; in this version that is the\r\n only choice."
+          schema:
+            type: string
+      requestBody:
+        description: The Snapshot.
+        content:
+          application/json:
+            schema:
+              title: snapshot
+              description: The Snapshot.
+              $ref: '#/components/schemas/swimblocks.almanac.v1.Snapshot'
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Snapshot'
+  /v1/sources/{source}/refreshes/{refresh}:apply:
+    post:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: ApplyRefresh
+      description: "Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the\r\n Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's\r\n Activities and reconciles the Meets they touch. Returns an Operation to follow; the\r\n Refresh's `state` shows the same progress.\r\n\r\n Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying\r\n any of its work that failed. On a finished Refresh it returns its finished Operation.\r\n\r\n Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh."
+      operationId: swimblocks.almanac.v1.AlmanacService.ApplyRefresh
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refresh
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                end_time:
+                  title: end_time
+                  description: When the run ended. Ignored when the Refresh has already been applied.
+                  $ref: '#/components/schemas/google.protobuf.Timestamp'
+                counts:
+                  title: counts
+                  description: What the run did. Ignored when the Refresh has already been applied.
+                  $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
+              title: ApplyRefreshRequest
+              additionalProperties: false
+              description: The request of [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh].
+        required: true
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/aep.api.Operation'
+  /v1/sources/{source}/refreshes/{refresh}:fail:
+    post:
+      tags:
+        - swimblocks.almanac.v1.AlmanacService
+      summary: FailRefresh
+      description: "Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no\r\n Snapshot, and the Source's health shows it. The collector also fails its own Refreshes\r\n left `RUNNING` past its time limit by a run that died.\r\n\r\n Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`."
+      operationId: swimblocks.almanac.v1.AlmanacService.FailRefresh
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refresh
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                failure:
+                  title: failure
+                  description: Why the run failed.
+                  $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Failure'
+                end_time:
+                  title: end_time
+                  description: When the run ended.
+                  $ref: '#/components/schemas/google.protobuf.Timestamp'
+                counts:
+                  title: counts
+                  description: What the run did before it failed.
+                  $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
+              title: FailRefreshRequest
+              additionalProperties: false
+              description: The request of [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+        required: true
+      responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh'
+tags:
+  - name: swimblocks.almanac.v1.AlmanacService
+    description: "An almanac of Canadian swim meets, past and upcoming.\r\n\r\n The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes\r\n swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it\r\n found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh\r\n unpacks the Snapshot into the Source's [Activities][swimblocks.almanac.v1.Activity], and\r\n matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled\r\n from every Activity matched to it. Work that outlasts a call is followed as an\r\n [Operation][aep.api.Operation].\r\n\r\n Every request carries an OpenID Connect ID token, reads included, as\r\n `Authorization: Bearer <token>`. The service accepts tokens from a configured list of\r\n trusted issuers, each with the audience it must name, and identifies a caller by its\r\n token's issuer and subject. Each call needs a grant: permission for that caller to call\r\n that method on that resource. A caller acting for someone else names them in the\r\n `almanac-end-user` header (gRPC metadata of the same name); the request is then\r\n authorized as that end user, and only a caller granted to act for others may name one.\r\n `anonymous` is the end user who may read everything.\r\n\r\n Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid\r\n token without a grant for the method on that resource, or an end user the caller may not\r\n act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request\r\n or a filter the method does not support."

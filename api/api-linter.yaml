@@ -1,0 +1,9 @@
+# AEP api-linter configuration. Rules are suppressed inline, next to what they flag, with the
+# reason (.github design 0006). The linter's "must" rules ignore inline comments, so the few
+# of those we deviate from are disabled here instead, each with its reason.
+- included_paths:
+    - swimblocks/almanac/v1/almanac_service.proto
+  disabled_rules:
+    # Sources and Meets are top-level collections, so ListSources and ListMeets have no
+    # parent to name.
+    - core::0132::request-parent-required

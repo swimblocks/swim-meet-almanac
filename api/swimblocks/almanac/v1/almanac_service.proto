@@ -1,0 +1,476 @@
+// (-- The almanac API. Comments follow AEP-192: they are the public reference; internal
+// notes, like this one, go inside these markers. This is the first cut, with what the
+// walking skeleton needs (docs/design/0001-initial-design.md, implementation plan, item 3).
+// Clubs, Documents, revisions, overrides and the reconcile methods come later, as
+// compatible additions. --)
+syntax = "proto3";
+
+package swimblocks.almanac.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/idempotency_key.proto";
+import "aep/api/operation.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "swimblocks/almanac/v1/activity.proto";
+import "swimblocks/almanac/v1/meet.proto";
+import "swimblocks/almanac/v1/refresh.proto";
+import "swimblocks/almanac/v1/source.proto";
+
+// An almanac of Canadian swim meets, past and upcoming.
+//
+// The collector reads each [Source][swimblocks.almanac.v1.Source], a site that publishes
+// swimming activities, as a [Refresh][swimblocks.almanac.v1.Refresh], and writes what it
+// found as the Refresh's [Snapshot][swimblocks.almanac.v1.Snapshot]. Applying the Refresh
+// unpacks the Snapshot into the Source's [Activities][swimblocks.almanac.v1.Activity], and
+// matches each meet among them to a [Meet][swimblocks.almanac.v1.Meet], which is reconciled
+// from every Activity matched to it. Work that outlasts a call is followed as an
+// [Operation][aep.api.Operation].
+//
+// Every request carries an OpenID Connect ID token, reads included, as
+// `Authorization: Bearer <token>`. The service accepts tokens from a configured list of
+// trusted issuers, each with the audience it must name, and identifies a caller by its
+// token's issuer and subject. Each call needs a grant: permission for that caller to call
+// that method on that resource. A caller acting for someone else names them in the
+// `almanac-end-user` header (gRPC metadata of the same name); the request is then
+// authorized as that end user, and only a caller granted to act for others may name one.
+// `anonymous` is the end user who may read everything.
+//
+// Errors: `UNAUTHENTICATED` for a missing or invalid token; `PERMISSION_DENIED` for a valid
+// token without a grant for the method on that resource, or an end user the caller may not
+// act for; `NOT_FOUND` for an unknown resource; `INVALID_ARGUMENT` for a malformed request
+// or a filter the method does not support.
+service AlmanacService {
+  option (google.api.default_host) = "almanac.swimblocks.org";
+
+  // Gets a Source.
+  rpc GetSource(GetSourceRequest) returns (Source) {
+    option (google.api.http) = {get: "/v1/{path=sources/*}"};
+    option (google.api.method_signature) = "path";
+  }
+
+  // Lists Sources, ordered by ID. The collector lists them to learn each Source's settings
+  // and decide which are due.
+  rpc ListSources(ListSourcesRequest) returns (ListSourcesResponse) {
+    option (google.api.http) = {get: "/v1/sources"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Creates a Source, or replaces all of its settings with the ones sent (AEP-137). Its
+  // health is untouched, and settings identical to the stored ones write nothing.
+  //
+  // A Source's settings change only here, from its settings file in the public repository,
+  // which the release workflow applies. A Source whose file is gone is applied with `mode`
+  // `DISABLED`.
+  rpc ApplySource(ApplySourceRequest) returns (Source) {
+    option (google.api.http) = {
+      put: "/v1/{path=sources/*}"
+      body: "source"
+    };
+    option (google.api.method_signature) = "path,source";
+  }
+
+  // Starts a Refresh, `RUNNING`, when the collector starts a run of a Source.
+  //
+  // Errors: `FAILED_PRECONDITION` for a `DISABLED` Source.
+  rpc CreateRefresh(CreateRefreshRequest) returns (Refresh) {
+    option (google.api.http) = {
+      post: "/v1/{parent=sources/*}/refreshes"
+      body: "refresh"
+    };
+    option (google.api.method_signature) = "parent,refresh";
+  }
+
+  // Gets a Refresh.
+  rpc GetRefresh(GetRefreshRequest) returns (Refresh) {
+    option (google.api.http) = {get: "/v1/{path=sources/*/refreshes/*}"};
+    option (google.api.method_signature) = "path";
+  }
+
+  // Lists a Source's Refreshes, newest first. `sources/-` as the parent lists every
+  // Source's.
+  rpc ListRefreshes(ListRefreshesRequest) returns (ListRefreshesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=sources/*}/refreshes"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Applies a Refresh: closes its Snapshot, records the run's end and counts, moves the
+  // Refresh to `APPLYING` and queues the work that unpacks the Snapshot into the Source's
+  // Activities and reconciles the Meets they touch. Returns an Operation to follow; the
+  // Refresh's `state` shows the same progress.
+  //
+  // Called again on an `APPLYING` Refresh, it returns the same Operation, after retrying
+  // any of its work that failed. On a finished Refresh it returns its finished Operation.
+  //
+  // Errors: `FAILED_PRECONDITION` for a `FAILED` Refresh.
+  rpc ApplyRefresh(ApplyRefreshRequest) returns (aep.api.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{path=sources/*/refreshes/*}:apply"
+      body: "*"
+    };
+    option (aep.api.operation_info) = {
+      response_type: "swimblocks.almanac.v1.Refresh"
+      metadata_type: "swimblocks.almanac.v1.ApplyRefreshMetadata"
+    };
+    option (google.api.method_signature) = "path";
+  }
+
+  // Records a failed run: its end, counts and why. The Refresh becomes `FAILED`, writes no
+  // Snapshot, and the Source's health shows it. The collector also fails its own Refreshes
+  // left `RUNNING` past its time limit by a run that died.
+  //
+  // Errors: `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
+  rpc FailRefresh(FailRefreshRequest) returns (Refresh) {
+    option (google.api.http) = {
+      post: "/v1/{path=sources/*/refreshes/*}:fail"
+      body: "*"
+    };
+    option (google.api.method_signature) = "path,failure";
+  }
+
+  // Gets a Refresh's Snapshot.
+  rpc GetSnapshot(GetSnapshotRequest) returns (Snapshot) {
+    option (google.api.http) = {get: "/v1/{path=sources/*/refreshes/*/snapshot}"};
+    option (google.api.method_signature) = "path";
+  }
+
+  // Writes a Refresh's Snapshot, all of it in one call. The service checks it and refuses a
+  // malformed one.
+  //
+  // Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
+  // Activities sharing a `key`, or an Activity without a required field;
+  // `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
+  rpc UpdateSnapshot(UpdateSnapshotRequest) returns (Snapshot) {
+    option (google.api.http) = {
+      patch: "/v1/{path=sources/*/refreshes/*/snapshot}"
+      body: "snapshot"
+    };
+    option (google.api.method_signature) = "snapshot,update_mask";
+  }
+
+  // Gets an Activity.
+  rpc GetActivity(GetActivityRequest) returns (Activity) {
+    option (google.api.http) = {get: "/v1/{path=sources/*/activities/*}"};
+    option (google.api.method_signature) = "path";
+  }
+
+  // Lists a Source's Activities, ordered by ID. `sources/-` as the parent lists across
+  // every Source, such as everything any Source says about one swimming.ca meet.
+  rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=sources/*}/activities"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Gets a Meet.
+  rpc GetMeet(GetMeetRequest) returns (Meet) {
+    option (google.api.http) = {get: "/v1/{path=meets/*}"};
+    option (google.api.method_signature) = "path";
+  }
+
+  // Lists Meets, ordered by start date unless `order_by` asks for `update_time desc`. A
+  // Meet is found from its website URL with the filter
+  // `slug == "x" || "x" in previous_slugs`.
+  rpc ListMeets(ListMeetsRequest) returns (ListMeetsResponse) {
+    option (google.api.http) = {get: "/v1/meets"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets an Operation: work started by a call and done in the background, such as
+  // applying a Refresh. Operations are kept for 14 days after they finish.
+  rpc GetOperation(GetOperationRequest) returns (aep.api.Operation) {
+    option (google.api.http) = {get: "/v1/{path=operations/*}"};
+    option (google.api.method_signature) = "path";
+  }
+}
+
+// The request of [GetSource][swimblocks.almanac.v1.AlmanacService.GetSource].
+message GetSourceRequest {
+  // The Source's path, `sources/{source}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/source"]
+  }];
+}
+
+// The request of [ListSources][swimblocks.almanac.v1.AlmanacService.ListSources].
+message ListSourcesRequest {
+  // The most Sources to return; the service may return fewer. 0 means 100, and more than
+  // 1,000 is treated as 1,000.
+  int32 max_page_size = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The `next_page_token` of the previous page, to get the next one.
+  string page_token = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`.
+  string filter = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The response of [ListSources][swimblocks.almanac.v1.AlmanacService.ListSources].
+message ListSourcesResponse {
+  // The Sources.
+  repeated Source results = 1;
+
+  // The token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// The request of [ApplySource][swimblocks.almanac.v1.AlmanacService.ApplySource].
+message ApplySourceRequest {
+  // The Source's path, `sources/{source}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/source"]
+  }];
+
+  // The Source's settings.
+  Source source = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+}
+
+// The request of [CreateRefresh][swimblocks.almanac.v1.AlmanacService.CreateRefresh].
+//
+// (-- Refresh IDs are made by the service, time-ordered, so the request takes no `id`;
+// `request_id` makes a retried call take effect once.
+// api-linter: core::0133::request-id-field=disabled --)
+message CreateRefreshRequest {
+  // The Source being run, `sources/{source}`.
+  string parent = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference_child_type: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // The Refresh: its `start_time`.
+  Refresh refresh = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // Makes a retried call take effect once: a call with the same key returns the Refresh the
+  // first one created.
+  aep.api.IdempotencyKey request_id = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The request of [GetRefresh][swimblocks.almanac.v1.AlmanacService.GetRefresh].
+message GetRefreshRequest {
+  // The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+}
+
+// The request of [ListRefreshes][swimblocks.almanac.v1.AlmanacService.ListRefreshes].
+message ListRefreshesRequest {
+  // The Source, `sources/{source}`, or `sources/-` for every Source.
+  string parent = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference_child_type: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // The most Refreshes to return; the service may return fewer. 0 means 100, and more than
+  // 1,000 is treated as 1,000.
+  int32 max_page_size = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The `next_page_token` of the previous page, to get the next one.
+  string page_token = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`.
+  string filter = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The response of [ListRefreshes][swimblocks.almanac.v1.AlmanacService.ListRefreshes].
+message ListRefreshesResponse {
+  // The Refreshes.
+  repeated Refresh results = 1;
+
+  // The token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// The request of [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh].
+message ApplyRefreshRequest {
+  // The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // When the run ended. Ignored when the Refresh has already been applied.
+  google.protobuf.Timestamp end_time = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // What the run did. Ignored when the Refresh has already been applied.
+  Refresh.Counts counts = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The request of [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+message FailRefreshRequest {
+  // The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // Why the run failed.
+  Refresh.Failure failure = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // When the run ended.
+  google.protobuf.Timestamp end_time = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // What the run did before it failed.
+  Refresh.Counts counts = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The request of [GetSnapshot][swimblocks.almanac.v1.AlmanacService.GetSnapshot].
+message GetSnapshotRequest {
+  // The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/snapshot"]
+  }];
+}
+
+// The request of [UpdateSnapshot][swimblocks.almanac.v1.AlmanacService.UpdateSnapshot].
+message UpdateSnapshotRequest {
+  // The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/snapshot"]
+  }];
+
+  // The Snapshot.
+  Snapshot snapshot = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The fields to write. Empty, or `*`, writes all of them; in this version that is the
+  // only choice.
+  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The request of [GetActivity][swimblocks.almanac.v1.AlmanacService.GetActivity].
+message GetActivityRequest {
+  // The Activity's path, `sources/{source}/activities/{activity}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/activity"]
+  }];
+}
+
+// The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
+message ListActivitiesRequest {
+  // The Source, `sources/{source}`, or `sources/-` for every Source.
+  string parent = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference_child_type: ["almanac.swimblocks.org/activity"]
+  }];
+
+  // The most Activities to return; the service may return fewer. 0 means 100, and more
+  // than 1,000 is treated as 1,000.
+  int32 max_page_size = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The `next_page_token` of the previous page, to get the next one.
+  string page_token = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // A CEL expression the Activities must match (AEP-160), such as
+  // `data.identifiers.exists(i, i.value == "12345")`.
+  string filter = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The response of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
+message ListActivitiesResponse {
+  // The Activities.
+  repeated Activity results = 1;
+
+  // The token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// The request of [GetMeet][swimblocks.almanac.v1.AlmanacService.GetMeet].
+message GetMeetRequest {
+  // The Meet's path, `meets/{meet}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["almanac.swimblocks.org/meet"]
+  }];
+}
+
+// The request of [ListMeets][swimblocks.almanac.v1.AlmanacService.ListMeets].
+message ListMeetsRequest {
+  // The most Meets to return; the service may return fewer. 0 means 100, and more than
+  // 1,000 is treated as 1,000.
+  int32 max_page_size = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The `next_page_token` of the previous page, to get the next one.
+  string page_token = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
+  // `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
+  // and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
+  // Toronto. For example, long-course Meets in May 2027:
+  // `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
+  string filter = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The order: empty for start date, earliest first, or `update_time desc` for the most
+  // recently changed first.
+  string order_by = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The response of [ListMeets][swimblocks.almanac.v1.AlmanacService.ListMeets].
+message ListMeetsResponse {
+  // The Meets.
+  repeated Meet results = 1;
+
+  // The token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// The request of [GetOperation][swimblocks.almanac.v1.AlmanacService.GetOperation].
+message GetOperationRequest {
+  // The Operation's path, `operations/{operation}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    resource_reference: ["aep.dev/Operation"]
+  }];
+}

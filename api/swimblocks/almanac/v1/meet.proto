@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package swimblocks.almanac.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "swimblocks/almanac/v1/activity.proto";
+
+// The best information the almanac has about one real meet, reconciled from every Activity
+// matched to it. Each fact is decided by the almanac's authority rules and records which
+// Activity it came from. A Meet is never deleted.
+//
+// (-- Later versions add the Meet's host Club, the Clubs going, its meet packages and
+// results, disagreements, and overrides; each is a compatible addition. --)
+message Meet {
+  option (aep.api.resource) = {
+    type: "almanac.swimblocks.org/meet"
+    pattern: "meets/{meet}"
+    singular: "meet"
+    plural: "meets"
+  };
+
+  // Where a Meet is in its life (AEP-216).
+  enum State {
+    // Not used.
+    STATE_UNSPECIFIED = 0;
+
+    // Announced, such as on a club's season schedule, but not yet listed by a governing
+    // body.
+    PLANNED = 1;
+
+    // Listed by a governing body, but not yet sanctioned.
+    LISTED = 2;
+
+    // Sanctioned by its governing body.
+    SANCTIONED = 3;
+
+    // Its last day has passed.
+    COMPLETED = 4;
+
+    // Cancelled.
+    CANCELLED = 5;
+
+    // A duplicate, replaced by another Meet.
+    REPLACED = 6;
+  }
+
+  // Where a Meet is, relative to the almanac's home province.
+  enum Scope {
+    // Not known.
+    SCOPE_UNSPECIFIED = 0;
+
+    // In the home province, Ontario.
+    IN_PROVINCE = 1;
+
+    // In Canada, outside the home province.
+    OUT_OF_PROVINCE = 2;
+
+    // Outside Canada.
+    OUT_OF_COUNTRY = 3;
+  }
+
+  // How much a fact's source is trusted, most first.
+  enum Authority {
+    // Not known.
+    AUTHORITY_UNSPECIFIED = 0;
+
+    // The listing of the body that sanctions the meet.
+    SANCTIONING_BODY = 1;
+
+    // The host club.
+    HOST = 2;
+
+    // Any other Source.
+    OTHER = 3;
+
+    // An operator's override.
+    OVERRIDE = 4;
+  }
+
+  // Where one of a Meet's facts came from.
+  message FactSource {
+    // The fact's field name, such as `start_date`.
+    string field = 1 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    }];
+
+    // The Activity the value came from. Unset for an override.
+    string activity = 2 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+      resource_reference: ["almanac.swimblocks.org/activity"]
+    }];
+
+    // How much that source is trusted.
+    Authority authority = 3 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    }];
+  }
+
+  // The Meet's path, `meets/{meet}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Meet's ID: a lowercase ULID, 26 characters, opaque and permanent.
+  string id = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Meet's name in the website's URL, `<start date>-<name>`, such as
+  // `2027-02-12-winter-invitational`. Unique, and never given to another Meet.
+  string slug = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Meet's earlier slugs, which still lead to it.
+  repeated string previous_slugs = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The identifiers the Meet is known by elsewhere.
+  repeated Identifier identifiers = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Meet's name.
+  string name = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The first day. Unset when no Source gives a full date.
+  google.type.Date start_date = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The last day. Unset when no Source gives a full date.
+  google.type.Date end_date = 8 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The host, by name.
+  string host_name = 9 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The pool, by name.
+  string pool = 10 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Where the pool is: usually a town or city.
+  string location = 11 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The province, state or other subdivision, as an ISO 3166-2 code, such as `CA-ON`.
+  string province = 12 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The pool's course.
+  Course course = 13 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Where each fact above came from.
+  repeated FactSource fact_sources = 14 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Where the Meet is in its life.
+  State state = 15 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Where the Meet is, relative to the home province, from `province`.
+  Scope scope = 16 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Activities the Meet is reconciled from.
+  repeated string activities = 17 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/activity"]
+  }];
+
+  // When the Meet was created.
+  google.protobuf.Timestamp create_time = 18 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Meet last changed.
+  google.protobuf.Timestamp update_time = 19 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}

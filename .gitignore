@@ -16,3 +16,7 @@ site/
 out/
 new_files/
 *.tar.gz
+
+# The API's pinned tools (api/generate.sh) and Node packages.
+api/.bin/
+node_modules/

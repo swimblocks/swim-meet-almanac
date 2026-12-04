@@ -1,0 +1,69 @@
+# Checks the API definition in api/: buf lint and format, api-linter, the breaking-change
+# check, that the generated files are current, and that the TypeScript client typechecks.
+# The Python client is tested by ci.yml, with the rest of the uv workspace.
+#
+# A stopgap: this moves to the org's reusable API workflow once it lands in
+# swimblocks/.github, which adds the AEP OpenAPI linter.
+name: API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "api/**"
+      - ".github/workflows/api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the breaking-change check compares with main
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/tools/go.mod
+          cache-dependency-path: api/tools/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/typescript/package-lock.json
+      - uses: astral-sh/setup-uv@v10.1.0
+      - name: Generated files are current
+        # Regenerates everything and fails if it differs from what is committed: run
+        # api/generate.sh and commit the result.
+        run: |
+          ./generate.sh
+          git add --intent-to-add --all .
+          git diff --exit-code .
+      - name: buf lint
+        run: .bin/buf lint
+      - name: buf format
+        run: .bin/buf format --diff --exit-code
+      - name: AEP protobuf linter
+        run: |
+          .bin/buf build -o "$RUNNER_TEMP/api.binpb"
+          .bin/api-linter --config api-linter.yaml \
+            --descriptor-set-in "$RUNNER_TEMP/api.binpb" -I . --set-exit-status \
+            --output-format github swimblocks/almanac/v1/*.proto
+      - name: buf breaking
+        # Against main, once main has the API.
+        run: |
+          if git cat-file -e origin/main:api/buf.yaml 2>/dev/null; then
+            .bin/buf breaking --against "../.git#ref=origin/main,subdir=api"
+          else
+            echo "main has no API yet; nothing to compare."
+          fi
+      - name: TypeScript client typechecks
+        run: npm run --prefix typescript typecheck

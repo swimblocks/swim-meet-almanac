@@ -1,0 +1,239 @@
+syntax = "proto3";
+
+package swimblocks.almanac.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+
+// One swimming activity a Source announces, kept across its Refreshes: a meet, a time
+// trial, a camp or a team social, with dates. It is not called an event because in the
+// almanac an event is a numbered race in a meet's program. Only an Activity of kind `MEET`
+// is matched to a [Meet][swimblocks.almanac.v1.Meet].
+//
+// The service keeps Activities from Snapshots: applying a Refresh creates or updates each
+// Activity its Snapshot lists and marks the rest `GONE`.
+message Activity {
+  option (aep.api.resource) = {
+    type: "almanac.swimblocks.org/activity"
+    pattern: "sources/{source}/activities/{activity}"
+    singular: "activity"
+    plural: "activities"
+  };
+
+  // Whether the Source still lists an Activity.
+  enum State {
+    // Not used.
+    STATE_UNSPECIFIED = 0;
+
+    // The Source's newest applied Snapshot lists it.
+    CURRENT = 1;
+
+    // The Source's newest applied Snapshot does not list it; `data` is as last seen.
+    GONE = 2;
+  }
+
+  // The Activity's path, `sources/{source}/activities/{activity}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Activity's ID: the first 26 characters of the lowercase base32 SHA-256 of
+  // `data.key`, so the same key always reaches the same Activity. 26 characters from `a`-`z`
+  // and `2`-`7`.
+  string id = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // What the Source says about the Activity, from the newest applied Snapshot that listed
+  // it.
+  ActivityData data = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Whether the Source still lists the Activity.
+  State state = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Activity became `GONE`. Unset while it is `CURRENT`.
+  google.protobuf.Timestamp gone_time = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Meet the Activity is matched to. Unset for an Activity that is not a meet, or not
+  // matched yet.
+  string meet = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/meet"]
+  }];
+
+  // The applied Refresh that last changed `data`.
+  string refresh = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // When a Snapshot first listed the Activity.
+  google.protobuf.Timestamp create_time = 8 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Activity last changed.
+  google.protobuf.Timestamp update_time = 9 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}
+
+// What a Source says about one Activity: an entry of a
+// [Snapshot][swimblocks.almanac.v1.Snapshot], and an Activity's `data`.
+message ActivityData {
+  // What kind of activity it is.
+  enum Kind {
+    // Not used.
+    KIND_UNSPECIFIED = 0;
+
+    // A swim meet.
+    MEET = 1;
+
+    // A time trial.
+    TIME_TRIAL = 2;
+
+    // A training camp.
+    CAMP = 3;
+
+    // A team social.
+    SOCIAL = 4;
+
+    // Anything else with dates.
+    OTHER = 5;
+  }
+
+  // The Source's own key for the Activity, unique among its Activities and stable across
+  // its Refreshes, such as a swimming.ca meet ID or a platform's event slug.
+  string key = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The Activity's name, as the Source gives it.
+  string name = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // What kind of activity it is.
+  Kind kind = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The first day. Unset when the Source gives no full date.
+  google.type.Date start_date = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The last day. Unset when the Source gives no full date.
+  google.type.Date end_date = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The host, as the Source names it.
+  string host_name = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The pool, as the Source names it.
+  string pool = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // Where the pool is, as the Source gives it: usually a town or city.
+  string location = 8 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The province, state or other subdivision, as an ISO 3166-2 code, such as `CA-ON`.
+  string province = 9 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The pool's course.
+  Course course = 10 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The identifiers the Source shows for the Activity, such as the swimming.ca meet ID a
+  // club's page links to.
+  repeated Identifier identifiers = 11 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The page the Activity was read from.
+  string page_uri = 12 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The fetch service revision of that page that the Activity was read from, such as
+  // `resources/{resource}/revisions/{revision}`.
+  string page_revision = 13 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// An identifier a meet is known by elsewhere, after FHIR's Identifier type.
+message Identifier {
+  // How an identifier is used, as FHIR's `use`.
+  enum Use {
+    // Not known.
+    USE_UNSPECIFIED = 0;
+
+    // The identifier most often used.
+    USUAL = 1;
+
+    // The identifier the issuer considers official.
+    OFFICIAL = 2;
+
+    // An identifier for a limited time.
+    TEMP = 3;
+
+    // Another identifier.
+    SECONDARY = 4;
+
+    // An identifier no longer in use.
+    OLD = 5;
+  }
+
+  // The system the identifier belongs to, as a URI:
+  //
+  // - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
+  // - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
+  //   number.
+  // - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
+  string system = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The identifier, as the system writes it.
+  string value = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // How the identifier is used.
+  Use use = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+}
+
+// The length of a pool, as a meet uses it.
+enum Course {
+  // Not known.
+  COURSE_UNSPECIFIED = 0;
+
+  // Short course metres: 25 m.
+  SCM = 1;
+
+  // Long course metres: 50 m.
+  LCM = 2;
+
+  // Short course yards: 25 yd.
+  SCY = 3;
+}

@@ -3,22 +3,24 @@
 # (docs/design/0001-initial-design.md, "How the collector is laid out").
 
 [tool.uv.workspace]
-members = ["api/python", "collector"]
+members = ["api/python", "collector", "collector/connectors/*"]
 
 [tool.uv.sources]
 almanac-api = { workspace = true }
 almanac-collector = { workspace = true }
+almanac-connector-swimming-ca = { workspace = true }
 
 [dependency-groups]
 dev = [
     "almanac-api",
     "almanac-collector",
+    "almanac-connector-swimming-ca",
     "pytest>=9.2.0",
     "ruff>=0.17.4",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["api/python/tests", "collector/tests"]
+testpaths = ["api/python/tests", "collector/tests", "collector/connectors/swimming-ca/tests"]
 
 [tool.ruff]
 line-length = 100
@@ -32,4 +34,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["almanac_api", "almanac_collector"]
+known-first-party = ["almanac_api", "almanac_collector", "almanac_connector_swimming_ca"]

@@ -9,10 +9,13 @@ description = "Collects Canadian swim meets from their Sources for the swim meet
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "almanac-api",
     "beautifulsoup4>=4.15.0",
     "google-auth>=2.63.1",
     "lxml>=6.1.3",
+    "pyyaml>=6.0.3",
     "requests>=2.34.2",
+    "tzdata>=2025.2",  # the home time zone, on systems without one (Windows)
 ]
 
 [project.scripts]

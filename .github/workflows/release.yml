@@ -1,0 +1,102 @@
+name: Release
+
+# On each published release: build and publish the container images, then apply every
+# Source's settings (collector/sources/) to the almanac API with `almanac-collector
+# apply-sources`. Images go first, so a setting ships with any code it needs
+# (docs/design/0001-initial-design.md, "Source settings"). Deploying the images (the hourly
+# collector job, the website) is the deployment's own business, outside this repo.
+#
+# Everything about the deployment comes from repository secrets; none of it is in the repo.
+# Without them, the run says so and does nothing (collector/README.md, "Releasing").
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    env:
+      # Secrets can't appear in an if:, so expose whether the deployment is set up.
+      READY: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && secrets.GCP_RELEASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - id: check
+        run: |
+          if [ "$READY" != "true" ]; then
+            echo "::notice::Nothing released; the repository secrets are not set (collector/README.md)."
+          fi
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    strategy:
+      matrix:
+        include:
+          - name: collector
+            dockerfile: collector/Dockerfile
+            image-secret: COLLECTOR_IMAGE
+    env:
+      IMAGE: ${{ secrets[matrix.image-secret] }}
+      IMAGE_SECRET: ${{ matrix.image-secret }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
+      TAG: ${{ github.event.release.tag_name || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_RELEASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build, check and push
+        run: |
+          if [ -z "$IMAGE" ]; then
+            echo "::notice::$IMAGE_SECRET is not set; that image is not published."
+            exit 0
+          fi
+          docker build --file "$DOCKERFILE" --build-arg "REVISION=$GITHUB_SHA" \
+            --tag "$IMAGE:$TAG" --tag "$IMAGE:$GITHUB_SHA" .
+          gcloud auth configure-docker "${IMAGE%%/*}" --quiet
+          docker push --all-tags "$IMAGE"
+
+  sources:
+    needs: [ready, images]
+    if: needs.ready.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    steps:
+      - uses: actions/checkout@v7
+      # An ID token for the API, for the release's own service account. The service trusts
+      # its issuer and grants it ApplySource.
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_RELEASE_SERVICE_ACCOUNT }}
+          token_format: id_token
+          id_token_audience: ${{ secrets.ALMANAC_API_AUDIENCE }}
+          id_token_include_email: true
+      - uses: astral-sh/setup-uv@v10.1.0
+      - run: uv sync --locked --no-dev --all-packages
+      - name: Apply the Source settings
+        env:
+          ALMANAC_API_URL: ${{ secrets.ALMANAC_API_URL }}
+          ALMANAC_API_AUDIENCE: ${{ secrets.ALMANAC_API_AUDIENCE }}
+          ALMANAC_ID_TOKEN: ${{ steps.auth.outputs.id_token }}
+        run: uv run --no-sync almanac-collector apply-sources

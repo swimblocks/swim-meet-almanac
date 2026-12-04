@@ -207,7 +207,8 @@ message ListSourcesRequest {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
 
-  // A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`.
+  // A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`: `==` and
+  // `!=` on `kind`, `mode` and `connector`, with `&&`, `||`, `!` and parentheses.
   string filter = 3 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
@@ -288,7 +289,8 @@ message ListRefreshesRequest {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
 
-  // A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`.
+  // A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`:
+  // `==` and `!=` on `state`, with `&&`, `||`, `!` and parentheses.
   string filter = 4 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
@@ -404,7 +406,9 @@ message ListActivitiesRequest {
   }];
 
   // A CEL expression the Activities must match (AEP-160), such as
-  // `data.identifiers.exists(i, i.value == "12345")`.
+  // `state == "CURRENT" && data.kind == "MEET"`: `==` and `!=` on `state`, `meet`,
+  // `data.key`, `data.kind` and `data.reported_state`, with `&&`, `||`, `!` and
+  // parentheses.
   string filter = 4 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
@@ -441,17 +445,26 @@ message ListMeetsRequest {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
 
-  // A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
-  // `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
-  // and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
-  // Toronto. For example, long-course Meets in May 2027:
+  // A CEL expression the Meets must match (AEP-160), in this subset:
+  //
+  // - `field op "value"`, where op is `==`, `!=`, `<`, `<=`, `>` or `>=`, on `slug`,
+  //   `name`, `host_name`, `pool`, `location`, `province`, `start_date` and `end_date`;
+  //   `==` and `!=` only on `course`, `state` and `scope`, whose values are the enum names.
+  //   Dates are `YYYY-MM-DD`, and a Meet without the date matches no comparison but `!=`.
+  // - `field.contains("text")` on `slug`, `name`, `host_name`, `pool` and `location`,
+  //   ignoring case.
+  // - `"text" in previous_slugs`.
+  // - `&&`, `||`, `!` and parentheses.
+  //
+  // Values are string literals in double quotes. For example, long-course Meets in May 2027:
   // `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
   string filter = 3 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];
 
-  // The order: empty for start date, earliest first, or `update_time desc` for the most
-  // recently changed first.
+  // The order: empty or `start_date` for start date, earliest first; `start_date desc` for
+  // latest first; or `update_time desc` for the most recently changed first. Meets without
+  // a start date come last.
   string order_by = 4 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
   }];

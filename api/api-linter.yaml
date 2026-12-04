@@ -7,3 +7,9 @@
     # Sources and Meets are top-level collections, so ListSources and ListMeets have no
     # parent to name.
     - core::0132::request-parent-required
+- included_paths:
+    - swimblocks/almanac/v1/activity.proto
+  disabled_rules:
+    # ActivityData.reported_state is what a connector reports in a Snapshot: an input, not
+    # the service's output.
+    - core::0216::state-field-output-only

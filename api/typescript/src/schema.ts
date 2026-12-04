@@ -727,6 +727,24 @@ export interface components {
              *      `resources/{resource}/revisions/{revision}`.
              */
             page_revision?: string;
+            /**
+             * reported_state
+             * @description Where the Source says the Activity stands. A `CANCELLED` meet from the sanctioning
+             *      body's listing makes its Meet `CANCELLED`.
+             */
+            reported_state?: components["schemas"]["swimblocks.almanac.v1.ActivityData.ReportedState"];
+            /**
+             * reported_state_text
+             * @description The state as the Source words it, such as `Awaiting Approval`, kept whether or not
+             *      `reported_state` knows it.
+             */
+            reported_state_text?: string;
+            /**
+             * meet_type
+             * @description The kind of meet as the Source words it, such as `Invitational (open)` or
+             *      `Class II Time Trial`.
+             */
+            meet_type?: string;
         };
         /**
          * Kind
@@ -734,6 +752,13 @@ export interface components {
          * @enum {string}
          */
         "swimblocks.almanac.v1.ActivityData.Kind": "KIND_UNSPECIFIED" | "MEET" | "TIME_TRIAL" | "CAMP" | "SOCIAL" | "OTHER";
+        /**
+         * ReportedState
+         * @description Where the Source says the Activity stands, such as approved or cancelled. A governing
+         *      body's listing gives it; most other Sources give none.
+         * @enum {string}
+         */
+        "swimblocks.almanac.v1.ActivityData.ReportedState": "REPORTED_STATE_UNSPECIFIED" | "AWAITING_APPROVAL" | "LISTED" | "ACTIVE" | "CANCELLED";
         /**
          * ApplyRefreshRequest
          * @description The request of [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh].
@@ -948,7 +973,9 @@ export interface components {
             /**
              * filter
              * @description A CEL expression the Activities must match (AEP-160), such as
-             *      `data.identifiers.exists(i, i.value == "12345")`.
+             *      `state == "CURRENT" && data.kind == "MEET"`: `==` and `!=` on `state`, `meet`,
+             *      `data.key`, `data.kind` and `data.reported_state`, with `&&`, `||`, `!` and
+             *      parentheses.
              */
             filter?: string;
         };
@@ -987,17 +1014,26 @@ export interface components {
             page_token?: string;
             /**
              * filter
-             * @description A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
-             *      `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
-             *      and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
-             *      Toronto. For example, long-course Meets in May 2027:
+             * @description A CEL expression the Meets must match (AEP-160), in this subset:
+             *
+             *      - `field op "value"`, where op is `==`, `!=`, `<`, `<=`, `>` or `>=`, on `slug`,
+             *        `name`, `host_name`, `pool`, `location`, `province`, `start_date` and `end_date`;
+             *        `==` and `!=` only on `course`, `state` and `scope`, whose values are the enum names.
+             *        Dates are `YYYY-MM-DD`, and a Meet without the date matches no comparison but `!=`.
+             *      - `field.contains("text")` on `slug`, `name`, `host_name`, `pool` and `location`,
+             *        ignoring case.
+             *      - `"text" in previous_slugs`.
+             *      - `&&`, `||`, `!` and parentheses.
+             *
+             *      Values are string literals in double quotes. For example, long-course Meets in May 2027:
              *      `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
              */
             filter?: string;
             /**
              * order_by
-             * @description The order: empty for start date, earliest first, or `update_time desc` for the most
-             *      recently changed first.
+             * @description The order: empty or `start_date` for start date, earliest first; `start_date desc` for
+             *      latest first; or `update_time desc` for the most recently changed first. Meets without
+             *      a start date come last.
              */
             order_by?: string;
         };
@@ -1041,7 +1077,8 @@ export interface components {
             page_token?: string;
             /**
              * filter
-             * @description A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`.
+             * @description A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`:
+             *      `==` and `!=` on `state`, with `&&`, `||`, `!` and parentheses.
              */
             filter?: string;
         };
@@ -1080,7 +1117,8 @@ export interface components {
             page_token?: string;
             /**
              * filter
-             * @description A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`.
+             * @description A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`: `==` and
+             *      `!=` on `kind`, `mode` and `connector`, with `&&`, `||`, `!` and parentheses.
              */
             filter?: string;
         };
@@ -1553,16 +1591,25 @@ export interface operations {
                 /** @description The `next_page_token` of the previous page, to get the next one. */
                 page_token?: string;
                 /**
-                 * @description A CEL expression the Meets must match (AEP-160). It may use comparisons, `&&`, `||`,
-                 *      `!`, `in`, `.exists()` on repeated fields, and `.contains()` on text, which ignores case
-                 *      and accents. Dates compare as `YYYY-MM-DD` text, and `today` is the current date in
-                 *      Toronto. For example, long-course Meets in May 2027:
+                 * @description A CEL expression the Meets must match (AEP-160), in this subset:
+                 *
+                 *      - `field op "value"`, where op is `==`, `!=`, `<`, `<=`, `>` or `>=`, on `slug`,
+                 *        `name`, `host_name`, `pool`, `location`, `province`, `start_date` and `end_date`;
+                 *        `==` and `!=` only on `course`, `state` and `scope`, whose values are the enum names.
+                 *        Dates are `YYYY-MM-DD`, and a Meet without the date matches no comparison but `!=`.
+                 *      - `field.contains("text")` on `slug`, `name`, `host_name`, `pool` and `location`,
+                 *        ignoring case.
+                 *      - `"text" in previous_slugs`.
+                 *      - `&&`, `||`, `!` and parentheses.
+                 *
+                 *      Values are string literals in double quotes. For example, long-course Meets in May 2027:
                  *      `start_date >= "2027-05-01" && start_date <= "2027-05-31" && course == "LCM"`.
                  */
                 filter?: string;
                 /**
-                 * @description The order: empty for start date, earliest first, or `update_time desc` for the most
-                 *      recently changed first.
+                 * @description The order: empty or `start_date` for start date, earliest first; `start_date desc` for
+                 *      latest first; or `update_time desc` for the most recently changed first. Meets without
+                 *      a start date come last.
                  */
                 order_by?: string;
             };
@@ -1664,7 +1711,10 @@ export interface operations {
                 max_page_size?: number;
                 /** @description The `next_page_token` of the previous page, to get the next one. */
                 page_token?: string;
-                /** @description A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`. */
+                /**
+                 * @description A CEL expression the Sources must match (AEP-160), such as `mode == "PULL"`: `==` and
+                 *      `!=` on `kind`, `mode` and `connector`, with `&&`, `||`, `!` and parentheses.
+                 */
                 filter?: string;
             };
             header?: never;
@@ -1772,7 +1822,9 @@ export interface operations {
                 page_token?: string;
                 /**
                  * @description A CEL expression the Activities must match (AEP-160), such as
-                 *      `data.identifiers.exists(i, i.value == "12345")`.
+                 *      `state == "CURRENT" && data.kind == "MEET"`: `==` and `!=` on `state`, `meet`,
+                 *      `data.key`, `data.kind` and `data.reported_state`, with `&&`, `||`, `!` and
+                 *      parentheses.
                  */
                 filter?: string;
             };
@@ -1846,7 +1898,10 @@ export interface operations {
                 max_page_size?: number;
                 /** @description The `next_page_token` of the previous page, to get the next one. */
                 page_token?: string;
-                /** @description A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`. */
+                /**
+                 * @description A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`:
+                 *      `==` and `!=` on `state`, with `&&`, `||`, `!` and parentheses.
+                 */
                 filter?: string;
             };
             header?: never;

@@ -16,11 +16,12 @@ import almanac_api
 
 
 class _Servicer(almanac_service_pb2_grpc.AlmanacServiceServicer):
+    # Echoes the call's metadata in display_name, as "<authorization> for <end user>".
     def GetSource(self, request, context):
         metadata = dict(context.invocation_metadata())
         return source_pb2.Source(
             path=request.path,
-            display_name=f"{metadata['authorization']} for {metadata.get('almanac-end-user')}",
+            display_name=f"{metadata['authorization']} for {metadata.get(almanac_api.END_USER_METADATA_KEY)}",
         )
 
 
@@ -47,7 +48,7 @@ def test_connect_sends_token_and_end_user(server_address):
     assert source.display_name == "Bearer token-1 for anonymous"
 
 
-def test_connect_without_end_user(server_address):
+def test_connect_without_end_user_sends_token_only(server_address):
     channel, stub = almanac_api.connect(
         server_address,
         lambda: "token-2",

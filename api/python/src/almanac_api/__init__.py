@@ -44,12 +44,18 @@ def connect(
     end_user: str | None = None,
     channel_credentials: grpc.ChannelCredentials | None = None,
 ) -> tuple[grpc.Channel, AlmanacServiceStub]:
-    """Opens a channel to the almanac service at ``target`` (``host:port``).
+    """Opens a channel to the almanac service.
 
-    ``id_token`` is called before each call and returns a current ID token from one of the
-    service's trusted issuers; it should cache the token until it nears expiry. ``end_user``,
-    when given, is sent as the end user the caller acts for. The channel uses TLS unless
-    ``channel_credentials`` says otherwise. Close the channel when done.
+    Args:
+        target: The service's address, ``host:port``.
+        id_token: Called before each call; returns a current ID token from one of the
+            service's trusted issuers. It should cache the token until it nears expiry.
+        end_user: The end user the caller acts for, sent with each call when given.
+        channel_credentials: The channel's credentials; TLS when not given.
+
+    Returns:
+        A ``(channel, stub)`` pair: the channel, to close when done, and an
+        ``AlmanacServiceStub`` on it.
     """
     call_credentials = grpc.metadata_call_credentials(_TokenAuth(id_token, end_user))
     credentials = grpc.composite_channel_credentials(

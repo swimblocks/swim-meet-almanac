@@ -1,0 +1,28 @@
+# The almanac API's Python client: the messages and gRPC stub generated from the protos in
+# api/swimblocks/ (python/generated/, by ../generate.sh), and a small hand-written helper to
+# connect (src/almanac_api/). Used from this repo's uv workspace; not published.
+[build-system]
+requires = ["hatchling>=1.33.0,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "almanac-api"
+version = "0.1.0"
+description = "Python client for the swim meet almanac API."
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    # The generated code checks for at least the protobuf and gRPC releases it was generated
+    # with: GRPCIO_TOOLS in ../generate.sh.
+    "googleapis-common-protos>=1.76.0",
+    "grpcio>=1.86.0",
+    "protobuf>=7.35.1,<8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/almanac_api",
+    "generated/aep",
+    "generated/buf",
+    "generated/swimblocks",
+]

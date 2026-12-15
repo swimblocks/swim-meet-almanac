@@ -1,0 +1,239 @@
+syntax = "proto3";
+
+package swimblocks.almanac.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "swimblocks/almanac/v1/activity.proto";
+
+// One run of a Source by the collector, whether it succeeded or not.
+//
+// The collector creates a Refresh when it starts reading the site, `RUNNING`; writes its
+// [Snapshot][swimblocks.almanac.v1.Snapshot]; and then applies it with
+// [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh], or reports a failed
+// run with [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh]. A failed run
+// writes no Snapshot, but its Refresh still shows that the Source is failing.
+//
+// A Source's Refreshes are applied in the order they were created. One still `APPLYING`
+// when a newer one has been applied becomes `SUPERSEDED`, so a delayed retry never undoes
+// newer data.
+message Refresh {
+  option (aep.api.resource) = {
+    type: "almanac.swimblocks.org/refresh"
+    pattern: "sources/{source}/refreshes/{refresh}"
+    singular: "refresh"
+    plural: "refreshes"
+  };
+
+  // Where a Refresh is in its life (AEP-216).
+  enum State {
+    // Not used.
+    STATE_UNSPECIFIED = 0;
+
+    // The collector is reading the site and writing the Snapshot.
+    RUNNING = 1;
+
+    // Applied: its Snapshot is being unpacked into the Source's Activities, and the Meets
+    // they touch reconciled. `apply_operation` follows the work.
+    APPLYING = 2;
+
+    // All of the applying is done.
+    SUCCEEDED = 3;
+
+    // The collector reported a failed run, or applying failed; `failure` says why.
+    FAILED = 4;
+
+    // A newer Refresh of the same Source was applied first, so this one never will be.
+    SUPERSEDED = 5;
+  }
+
+  // What a run did, as the collector counts it.
+  message Counts {
+    // Pages fetched with new content.
+    int32 pages_fetched = 1 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    }];
+
+    // Pages fetched whose content had not changed.
+    int32 pages_unchanged = 2 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    }];
+
+    // Pages that could not be fetched.
+    int32 pages_failed = 3 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    }];
+
+    // Activities found: the Snapshot's size.
+    int32 activities_found = 4 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    }];
+  }
+
+  // Why a Refresh failed.
+  message Failure {
+    // The kind of failure.
+    enum Reason {
+      // Not used.
+      REASON_UNSPECIFIED = 0;
+
+      // The run took longer than the collector allows, or died and was failed later.
+      TIMEOUT = 1;
+
+      // The pages the run needed could not be fetched.
+      FETCH = 2;
+
+      // The connector could not read what the site returned, such as a page whose layout
+      // changed.
+      PARSE = 3;
+
+      // The collector itself failed.
+      CRASH = 4;
+
+      // The service could not apply the Snapshot, after retrying.
+      APPLY = 5;
+    }
+
+    // The kind of failure.
+    Reason reason = 1 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+    }];
+
+    // A description of the failure for people. Its wording may change; use `reason` in
+    // code.
+    string detail = 2 [(aep.api.field_info) = {
+      field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    }];
+  }
+
+  // The Refresh's path, `sources/{source}/refreshes/{refresh}`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Refresh's ID: a lowercase ULID, 26 characters, so IDs sort in the order the
+  // Refreshes were created.
+  string id = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Where the Refresh is in its life.
+  State state = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the collector started the run.
+  google.protobuf.Timestamp start_time = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // When the run ended: set by
+  // [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh] or
+  // [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+  google.protobuf.Timestamp end_time = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // What the run did: set by
+  // [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh] or
+  // [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
+  Counts counts = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Why the Refresh failed. Set only when it is `FAILED`.
+  Failure failure = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Operation that applies the Refresh, `operations/{operation}`. Set once it has been
+  // applied.
+  string apply_operation = 8 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Refresh was created.
+  google.protobuf.Timestamp create_time = 9 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Refresh last changed.
+  google.protobuf.Timestamp update_time = 10 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}
+
+// A Refresh's Snapshot (AEP-156 singleton): every Activity the Refresh found. Anything the
+// Snapshot does not list is gone from the Source.
+//
+// It can be written only while its Refresh is `RUNNING`. It holds at most 5,000 Activities
+// and 4 MiB encoded, and each Activity's `key` is unique in it.
+message Snapshot {
+  option (aep.api.resource) = {
+    type: "almanac.swimblocks.org/snapshot"
+    pattern: "sources/{source}/refreshes/{refresh}/snapshot"
+    singular: "snapshot"
+    plural: "snapshots"
+  };
+
+  // The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Every Activity the Refresh found, as the Source gives it.
+  repeated ActivityData activities = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // When the Snapshot was first written.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Snapshot was last written.
+  google.protobuf.Timestamp update_time = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}
+
+// The metadata of the Operation that
+// [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh] returns.
+message ApplyRefreshMetadata {
+  // The Refresh being applied.
+  string refresh = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // When the work was queued.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the work finished. Unset until the Operation is done.
+  google.protobuf.Timestamp end_time = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Tasks waiting to run.
+  int32 tasks_waiting = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Tasks running.
+  int32 tasks_running = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Tasks finished.
+  int32 tasks_succeeded = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // Tasks that failed after their retries.
+  int32 tasks_failed = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}

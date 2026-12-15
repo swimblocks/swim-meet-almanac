@@ -1,0 +1,21 @@
+# Generates the OpenAPI 3.1 document, openapi/almanac.openapi.yaml, from the protos under
+# swimblocks/, with the pinned protoc-gen-connect-openapi in tools/go.mod. The folder is
+# emptied first (clean), so a file whose source is gone does not linger. Run by
+# ./generate.sh, which also generates the Python and TypeScript clients (README.md).
+version: v2
+clean: true
+inputs:
+  - directory: .
+    paths:
+      - swimblocks
+plugins:
+  - local: protoc-gen-connect-openapi
+    out: openapi
+    opt:
+      # Only the google.api.http routes, not Connect's.
+      - features=google.api.http
+      # JSON field names are the proto names, snake_case.
+      - with-proto-names
+      - trim-unused-types
+      - base=swimblocks/almanac/v1/openapi_base.yaml
+      - path=almanac.openapi.yaml

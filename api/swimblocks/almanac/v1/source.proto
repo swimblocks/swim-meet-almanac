@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package swimblocks.almanac.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// A site that publishes Activities: swimming.ca's listings, a governing body's calendar, or
+// one club's website. Its settings come from its settings file in the public repository,
+// applied with [ApplySource][swimblocks.almanac.v1.AlmanacService.ApplySource]; its health
+// comes from its Refreshes.
+message Source {
+  option (aep.api.resource) = {
+    type: "almanac.swimblocks.org/source"
+    pattern: "sources/{source}"
+    singular: "source"
+    plural: "sources"
+  };
+
+  // What kind of publisher a Source is.
+  enum Kind {
+    // Not used.
+    KIND_UNSPECIFIED = 0;
+
+    // A governing body: Swimming Canada, or a provincial section such as Swim Ontario.
+    GOVERNING_BODY = 1;
+
+    // A club's own site.
+    CLUB = 2;
+
+    // Any other publisher.
+    OTHER = 3;
+  }
+
+  // How a Source's Activities reach the almanac.
+  enum Mode {
+    // Not used.
+    MODE_UNSPECIFIED = 0;
+
+    // The collector reads the site every `refresh_interval`.
+    PULL = 1;
+
+    // The Source sends its Activities itself.
+    PUSH = 2;
+
+    // Not read. Its Activities are kept as they were last seen.
+    DISABLED = 3;
+  }
+
+  // The Source's path, `sources/{source}`, such as `sources/row`.
+  string path = 1 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Source's ID, chosen when it is added and never changed: lowercase letters, digits
+  // and hyphens, such as `row` or `swimming-ca`. Its settings file is named after it.
+  string id = 2 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // The Source's name for people, such as `Region of Waterloo Swim Club`.
+  string display_name = 3 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // What kind of publisher the Source is.
+  Kind kind = 4 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The collector's connector that reads the Source, such as `sportsengine-motion`.
+  string connector = 5 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // The connector's own settings, such as the team a platform knows the club by. Each
+  // connector documents its own.
+  google.protobuf.Struct connector_options = 6 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // How the Source's Activities reach the almanac.
+  Mode mode = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_REQUIRED]
+  }];
+
+  // How often the collector reads a `PULL` Source, such as `86400s`.
+  google.protobuf.Duration refresh_interval = 8 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // For a club's own site, the club's path, such as `clubs/row`.
+  //
+  // (-- Clubs arrive in a later version of this definition; the field is here now so that
+  // settings files can name the club from the start. --)
+  string club = 9 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The URL patterns the Source's access depends on: the pages whose `robots.txt` rules and
+  // terms are watched for changes.
+  repeated string watched_url_patterns = 10 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The Meet facts this Source never supplies, by field name, such as `course`. Its
+  // Activities' values for them are ignored when Meets are reconciled.
+  repeated string untrusted_fields = 11 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+  }];
+
+  // The Source's newest Refresh, whatever its state.
+  string last_refresh = 12 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // The Source's newest Refresh that `SUCCEEDED`.
+  string last_successful_refresh = 13 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: ["almanac.swimblocks.org/refresh"]
+  }];
+
+  // How many of the Source's newest Refreshes `FAILED` in a row. 0 when the newest finished
+  // Refresh succeeded.
+  int32 consecutive_failures = 14 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Source was added.
+  google.protobuf.Timestamp create_time = 15 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+
+  // When the Source's settings or health last changed.
+  google.protobuf.Timestamp update_time = 16 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+  }];
+}

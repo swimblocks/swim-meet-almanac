@@ -1,26 +1,29 @@
-# The uv workspace for the Python areas: the collector now, and one package per connector
-# as they arrive (docs/design/0001-initial-design.md, "How the collector is laid out").
+# The uv workspace for the Python areas: the collector, the API's generated Python client
+# (api/python), and one package per connector as they arrive
+# (docs/design/0001-initial-design.md, "How the collector is laid out").
 
 [tool.uv.workspace]
-members = ["collector"]
+members = ["api/python", "collector"]
 
 [tool.uv.sources]
+almanac-api = { workspace = true }
 almanac-collector = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "almanac-api",
     "almanac-collector",
     "pytest>=9.2.0",
     "ruff>=0.17.4",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["collector/tests"]
+testpaths = ["api/python/tests", "collector/tests"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".venv"]
+extend-exclude = [".venv", "api/python/generated"]
 
 [tool.ruff.lint]
 select = ["E", "EXE", "F", "I", "W"]  # pycodestyle errors, shebangs, pyflakes, isort, warnings
@@ -29,4 +32,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["almanac_collector"]
+known-first-party = ["almanac_api", "almanac_collector"]

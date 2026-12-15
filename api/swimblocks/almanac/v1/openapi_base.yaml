@@ -1,0 +1,23 @@
+# What protoc-gen-connect-openapi cannot take from the proto: how to reach the API's owners,
+# and how callers authenticate. It is merged into the generated openapi/almanac.openapi.yaml
+# (buf.gen.yaml).
+openapi: 3.1.0
+info:
+  title: swimblocks.almanac.v1
+  version: v1
+  contact:
+    name: SwimBlocks
+    url: https://github.com/swimblocks/swim-meet-almanac
+components:
+  securitySchemes:
+    oidc_id_token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        An OpenID Connect ID token from one of the service's trusted issuers, naming the
+        audience that issuer is configured with, sent as `Authorization: Bearer <token>`.
+        Every request needs one, reads included. A caller acting for someone else also names
+        them in the `almanac-end-user` header.
+security:
+  - oidc_id_token: []

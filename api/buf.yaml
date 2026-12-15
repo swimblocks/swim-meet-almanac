@@ -1,0 +1,27 @@
+# buf: the protobuf module (the protos under swimblocks/), its dependencies, and how it is
+# linted. AEP compliance is api-linter's job (api-linter.yaml); buf lint checks protobuf
+# style. Run from api/, with the pinned buf in tools/go.mod (see README.md).
+version: v2
+modules:
+  - path: .
+    excludes:
+      - python
+      - tools
+      - typescript
+deps:
+  - buf.build/aep/api
+  - buf.build/googleapis/googleapis
+lint:
+  use:
+    - STANDARD
+  # Where buf's style and the AEPs differ, the AEPs win (.github design 0006):
+  except:
+    # Standard methods return the resource itself, not a wrapper: Get returns Resource, not
+    # GetResourceResponse (AEP-131), so a response type is shared between methods.
+    - RPC_RESPONSE_STANDARD_NAME
+    - RPC_REQUEST_RESPONSE_UNIQUE
+    # Enum values are not prefixed with the enum's name (AEP-126).
+    - ENUM_VALUE_PREFIX
+breaking:
+  use:
+    - WIRE_JSON

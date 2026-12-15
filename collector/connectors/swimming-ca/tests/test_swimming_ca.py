@@ -129,6 +129,14 @@ def test_a_page_that_is_not_a_listing_fails_the_run():
         SwimmingCa().collect(ONTARIO, fetcher, TODAY)
 
 
+def test_a_listing_without_its_month_selector_fails_the_run(tmp_path):
+    html = LISTING.read_text(encoding="utf-8").replace('name="month"', 'name="renamed"', 1)
+    (tmp_path / "listing.html").write_text(html, encoding="utf-8")
+    fetcher = FixtureFetcher({listing_url("63456"): tmp_path / "listing.html"})
+    with pytest.raises(ParseError, match="no month selector"):
+        SwimmingCa().collect(ONTARIO, fetcher, TODAY)
+
+
 def test_a_row_it_cannot_read_fails_the_run():
     broken = LISTING.read_text(encoding="utf-8").replace(">Dec 4-6<", ">Sometime<", 1)
     with pytest.raises(ParseError, match="unreadable dates 'Sometime'"):

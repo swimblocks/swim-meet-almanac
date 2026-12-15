@@ -40,7 +40,9 @@ def run(
                 raise LookupError(f"no connector {source.connector!r}")
             fetcher = RecordingFetcher(client)
             snapshot = runner.run_with_limit(
-                lambda: connector().collect(source, fetcher, runner.today()), runner.TIME_LIMIT
+                lambda: connector().collect(source, fetcher, runner.today()),
+                runner.TIME_LIMIT,
+                on_timeout=fetcher.stop,
             )
         except Exception as error:  # reported, then the next Source runs
             failed += 1

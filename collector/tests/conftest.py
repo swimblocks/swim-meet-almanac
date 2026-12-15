@@ -33,12 +33,18 @@ class FakeApi:
         self.snapshots: dict[str, refresh_pb2.Snapshot] = {}
         self.keys: dict[str, str] = {}  # idempotency key -> Refresh path
         self.calls: list[str] = []
-        self.fail: dict[str, grpc.RpcError] = {}  # method -> error to raise
+        # method -> error to raise on every call, or a list of errors for the next calls
+        self.fail: dict[str, grpc.RpcError | list[grpc.RpcError]] = {}
+        self.timeouts: list[float | None] = []  # each call's deadline, in seconds
 
-    def _call(self, method: str) -> None:
+    def _call(self, method: str, timeout: float | None) -> None:
         self.calls.append(method)
-        if method in self.fail:
-            raise self.fail[method]
+        self.timeouts.append(timeout)
+        error = self.fail.get(method)
+        if isinstance(error, list):
+            error = error.pop(0) if error else None
+        if error is not None:
+            raise error
 
     def add_source(self, source_id: str, **fields) -> source_pb2.Source:
         fields.setdefault("mode", source_pb2.Source.PULL)
@@ -58,35 +64,35 @@ class FakeApi:
 
     # The service's methods.
 
-    def ListSources(self, request):
-        self._call("ListSources")
+    def ListSources(self, request, timeout=None):
+        self._call("ListSources", timeout)
         return service_pb2.ListSourcesResponse(results=list(self.sources.values()))
 
-    def GetSource(self, request):
-        self._call("GetSource")
+    def GetSource(self, request, timeout=None):
+        self._call("GetSource", timeout)
         if request.path not in self.sources:
             raise FakeRpcError(grpc.StatusCode.NOT_FOUND)
         return self.sources[request.path]
 
-    def ApplySource(self, request):
-        self._call("ApplySource")
+    def ApplySource(self, request, timeout=None):
+        self._call("ApplySource", timeout)
         source = source_pb2.Source()
         source.CopyFrom(request.source)
         source.path = request.path
         self.sources[request.path] = source
         return source
 
-    def GetRefresh(self, request):
-        self._call("GetRefresh")
+    def GetRefresh(self, request, timeout=None):
+        self._call("GetRefresh", timeout)
         return self.refreshes[request.path]
 
-    def ListRefreshes(self, request):
-        self._call("ListRefreshes")
+    def ListRefreshes(self, request, timeout=None):
+        self._call("ListRefreshes", timeout)
         running = [r for r in self.refreshes.values() if r.state == refresh_pb2.Refresh.RUNNING]
         return service_pb2.ListRefreshesResponse(results=running)
 
-    def CreateRefresh(self, request):
-        self._call("CreateRefresh")
+    def CreateRefresh(self, request, timeout=None):
+        self._call("CreateRefresh", timeout)
         if request.request_id.key in self.keys:
             return self.refreshes[self.keys[request.request_id.key]]
         path = f"{request.parent}/refreshes/{len(self.refreshes) + 1}"
@@ -98,21 +104,21 @@ class FakeApi:
         self.sources[request.parent].last_refresh = path
         return refresh
 
-    def UpdateSnapshot(self, request):
-        self._call("UpdateSnapshot")
+    def UpdateSnapshot(self, request, timeout=None):
+        self._call("UpdateSnapshot", timeout)
         self.snapshots[request.path.removesuffix("/snapshot")] = request.snapshot
         return request.snapshot
 
-    def ApplyRefresh(self, request):
-        self._call("ApplyRefresh")
+    def ApplyRefresh(self, request, timeout=None):
+        self._call("ApplyRefresh", timeout)
         refresh = self.refreshes[request.path]
         if refresh.state == refresh_pb2.Refresh.RUNNING:
             refresh.state = refresh_pb2.Refresh.APPLYING
             refresh.counts.CopyFrom(request.counts)
         return operation_pb2.Operation(path=f"operations/apply-{refresh.path.rsplit('/', 1)[1]}")
 
-    def FailRefresh(self, request):
-        self._call("FailRefresh")
+    def FailRefresh(self, request, timeout=None):
+        self._call("FailRefresh", timeout)
         refresh = self.refreshes[request.path]
         if refresh.state == refresh_pb2.Refresh.RUNNING:
             refresh.state = refresh_pb2.Refresh.FAILED

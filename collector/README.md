@@ -68,7 +68,7 @@ given another command.
 
 [`release.yml`](../.github/workflows/release.yml) runs when a release is published: it
 builds and pushes the images, then runs `apply-sources` against the API. It needs these
-repository secrets; without them it does nothing.
+repository secrets, all but `ALMANAC_API_AUDIENCE`; without them it does nothing.
 
 | Secret | What it is |
 |---|---|

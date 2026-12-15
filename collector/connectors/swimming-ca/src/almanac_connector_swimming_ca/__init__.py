@@ -78,6 +78,10 @@ class SwimmingCa:
 
         first = fetch.get(listing_url(province))
         listing = _read(first, province_code)
+        if not listing.months:
+            # Without it the months past the first page's are unknown, and a partial
+            # Snapshot would mark their meets gone.
+            raise ParseError("no month selector on the listing")
         pages, activities = [first], {}
         _add(activities, listing.activities)
         for month in listing.months:

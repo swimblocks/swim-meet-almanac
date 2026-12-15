@@ -21,6 +21,7 @@ from swimblocks.almanac.v1 import almanac_service_pb2 as service_pb2
 from swimblocks.almanac.v1 import refresh_pb2, source_pb2
 
 from almanac_collector import log
+from almanac_collector.api import RPC_TIMEOUT
 from almanac_collector.connector import FetchFailed, ParseError, RecordingFetcher, Snapshot
 
 TIME_LIMIT = timedelta(minutes=15)  # for one connector's run
@@ -30,6 +31,8 @@ MIN_GAP = timedelta(hours=1)  # between the starts of one Source's Refreshes
 ABANDON_GRACE = timedelta(minutes=15)
 DEFAULT_INTERVAL = timedelta(days=1)  # for a Source that sets no refresh interval
 HOME = ZoneInfo("America/Toronto")  # whose date is `today`
+# The codes on which CreateRefresh is tried once more, with the same idempotency key.
+RETRYABLE = (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED)
 
 Reason = refresh_pb2.Refresh.Failure.Reason
 
@@ -43,7 +46,8 @@ class _Failed(Exception):
 
 @dataclass
 class Outcome:
-    """How one Source's run went."""
+    """How one Source's run went. `reason` is a Refresh.Failure.Reason's name, or `CREATE`
+    when the Refresh could not be created."""
 
     source: str
     refresh: str = ""
@@ -70,6 +74,7 @@ class Collector:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         time_limit: timedelta = TIME_LIMIT,
         new_key: Callable[[], str] = lambda: uuid.uuid4().hex,
+        rpc_timeout: timedelta = RPC_TIMEOUT,
     ) -> None:
         self._stub = stub
         self._connectors = connectors
@@ -77,13 +82,18 @@ class Collector:
         self._clock = clock
         self._time_limit = time_limit
         self._new_key = new_key
+        self._rpc_timeout = rpc_timeout
+
+    def _call(self, method: str, request):
+        """Calls the API's `method` with the RPC deadline."""
+        return getattr(self._stub, method)(request, timeout=self._rpc_timeout.total_seconds())
 
     # Deciding what is due.
 
     def sources(self) -> Iterator[source_pb2.Source]:
         token = ""
         while True:
-            page = self._stub.ListSources(service_pb2.ListSourcesRequest(page_token=token))
+            page = self._call("ListSources", service_pb2.ListSourcesRequest(page_token=token))
             yield from page.results
             token = page.next_page_token
             if not token:
@@ -92,7 +102,7 @@ class Collector:
     def _started(self, refresh_path: str) -> datetime | None:
         if not refresh_path:
             return None
-        refresh = self._stub.GetRefresh(service_pb2.GetRefreshRequest(path=refresh_path))
+        refresh = self._call("GetRefresh", service_pb2.GetRefreshRequest(path=refresh_path))
         return refresh.start_time.ToDatetime(tzinfo=UTC)
 
     def is_due(self, source: source_pb2.Source) -> bool:
@@ -121,10 +131,11 @@ class Collector:
         cutoff = self._clock() - self._time_limit - ABANDON_GRACE
         failed, token = 0, ""
         while True:
-            page = self._stub.ListRefreshes(
+            page = self._call(
+                "ListRefreshes",
                 service_pb2.ListRefreshesRequest(
                     parent="sources/-", filter='state == "RUNNING"', page_token=token
-                )
+                ),
             )
             for refresh in page.results:
                 if refresh.start_time.ToDatetime(tzinfo=UTC) < cutoff:
@@ -154,37 +165,38 @@ class Collector:
 
     def run_one(self, source_id: str) -> Outcome:
         """Run one Source now, due or not."""
-        source = self._stub.GetSource(service_pb2.GetSourceRequest(path=f"sources/{source_id}"))
+        source = self._call("GetSource", service_pb2.GetSourceRequest(path=f"sources/{source_id}"))
         return self.run_source(source)
 
     def run_source(self, source: source_pb2.Source) -> Outcome:
         """One Refresh of `source`: create it, collect, then apply it or fail it."""
         started = self._clock()
         outcome = Outcome(source=source.path)
-        refresh = self._stub.CreateRefresh(
-            service_pb2.CreateRefreshRequest(
-                parent=source.path,
-                refresh=refresh_pb2.Refresh(start_time=started),
-                request_id=idempotency_key_pb2.IdempotencyKey(
-                    key=self._new_key(), first_sent=started
-                ),
-            )
-        )
+        try:
+            refresh = self._create(source, started)
+        except grpc.RpcError as error:
+            # No Refresh to fail: report it and go on to the next Source.
+            outcome.reason = "CREATE"
+            outcome.detail = f"{error.code().name}: {error.details()}"
+            self._log(outcome, started)
+            return outcome
         outcome.refresh = refresh.path
         fetcher = self._new_fetcher()
         try:
             snapshot = self._collect(source, fetcher)
             outcome.counts = _counts(fetcher, snapshot)
-            self._stub.UpdateSnapshot(
+            self._call(
+                "UpdateSnapshot",
                 service_pb2.UpdateSnapshotRequest(
                     path=f"{refresh.path}/snapshot",
                     snapshot=refresh_pb2.Snapshot(activities=snapshot.activities),
-                )
+                ),
             )
-            operation = self._stub.ApplyRefresh(
+            operation = self._call(
+                "ApplyRefresh",
                 service_pb2.ApplyRefreshRequest(
                     path=refresh.path, end_time=self._clock(), counts=outcome.counts
-                )
+                ),
             )
             outcome.operation = operation.path
             outcome.succeeded = True
@@ -196,10 +208,29 @@ class Collector:
             outcome.reason = Reason.Name(Reason.APPLY)
             outcome.detail = f"{error.code().name}: {error.details()}"
             self._fail(refresh.path, Reason.APPLY, outcome.detail, outcome.counts)
+        self._log(outcome, started)
+        return outcome
+
+    def _create(self, source: source_pb2.Source, started: datetime) -> refresh_pb2.Refresh:
+        """Creates `source`'s Refresh, trying once more with the same key if the call may
+        not have reached the service."""
+        request = service_pb2.CreateRefreshRequest(
+            parent=source.path,
+            refresh=refresh_pb2.Refresh(start_time=started),
+            request_id=idempotency_key_pb2.IdempotencyKey(key=self._new_key(), first_sent=started),
+        )
+        try:
+            return self._call("CreateRefresh", request)
+        except grpc.RpcError as error:
+            if error.code() not in RETRYABLE:
+                raise
+            return self._call("CreateRefresh", request)
+
+    def _log(self, outcome: Outcome, started: datetime) -> None:
         log.event(
             "refresh",
             severity="INFO" if outcome.succeeded else "WARNING",
-            source=source.path,
+            source=outcome.source,
             refresh=outcome.refresh,
             outcome="succeeded" if outcome.succeeded else "failed",
             reason=outcome.reason,
@@ -211,14 +242,15 @@ class Collector:
             activities_found=outcome.counts.activities_found,
             operation=outcome.operation,
         )
-        return outcome
 
     def _collect(self, source: source_pb2.Source, fetcher: RecordingFetcher) -> Snapshot:
         connector = self._connectors.get(source.connector)
         if connector is None:
             raise _Failed(Reason.CRASH, f"this collector has no connector {source.connector!r}")
         return run_with_limit(
-            lambda: connector().collect(source, fetcher, today()), self._time_limit
+            lambda: connector().collect(source, fetcher, today()),
+            self._time_limit,
+            on_timeout=fetcher.stop,
         )
 
     def _fail(
@@ -229,13 +261,14 @@ class Collector:
         counts: refresh_pb2.Refresh.Counts | None = None,
     ) -> None:
         try:
-            self._stub.FailRefresh(
+            self._call(
+                "FailRefresh",
                 service_pb2.FailRefreshRequest(
                     path=refresh,
                     failure=refresh_pb2.Refresh.Failure(reason=reason, detail=detail[:1000]),
                     end_time=self._clock(),
                     counts=counts,
-                )
+                ),
             )
         except grpc.RpcError as error:
             # The Refresh stays RUNNING; the next run fails it as abandoned.
@@ -252,9 +285,16 @@ def today() -> date:
     return datetime.now(HOME).date()
 
 
-def run_with_limit(collect: Callable[[], Snapshot], limit: timedelta) -> Snapshot:
+def run_with_limit(
+    collect: Callable[[], Snapshot],
+    limit: timedelta,
+    *,
+    on_timeout: Callable[[], None] = lambda: None,
+) -> Snapshot:
     """Run `collect` in a thread for at most `limit`, so one slow Source can't hold up the
-    rest. A run past its limit is abandoned, and the thread ends with the process."""
+    rest. A run past its limit is abandoned: `on_timeout` is called, to stop its fetcher so
+    that it fetches nothing more, and the thread ends at its next fetch or with the
+    process."""
     result: list[Snapshot] = []
     error: list[BaseException] = []
 
@@ -268,6 +308,7 @@ def run_with_limit(collect: Callable[[], Snapshot], limit: timedelta) -> Snapsho
     thread.start()
     thread.join(limit.total_seconds())
     if thread.is_alive():
+        on_timeout()
         raise _Failed(Reason.TIMEOUT, f"still running after {limit}")
     if error:
         caught = error[0]
@@ -281,7 +322,7 @@ def run_with_limit(collect: Callable[[], Snapshot], limit: timedelta) -> Snapsho
 
 def _counts(fetcher: RecordingFetcher, snapshot: Snapshot | None) -> refresh_pb2.Refresh.Counts:
     return refresh_pb2.Refresh.Counts(
-        pages_fetched=len(fetcher.pages),
+        pages_fetched=sum(page.changed for page in fetcher.pages),
         pages_unchanged=sum(not page.changed for page in fetcher.pages),
         pages_failed=fetcher.failed,
         activities_found=len(snapshot.activities) if snapshot else 0,

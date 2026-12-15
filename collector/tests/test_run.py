@@ -66,7 +66,22 @@ class Hangs:
         return Snapshot(activities=[])
 
 
-CONNECTORS = {c.name: c for c in (Lists, Raises, Crashes, Hangs)}
+late_fetch: list[BaseException] = []
+
+
+class HangsThenFetches:
+    name = "hangs-then-fetches"
+
+    def collect(self, source, fetch, today):
+        release.wait(5)
+        try:
+            fetch.get("https://example.org/meets")
+        except FetchFailed as error:
+            late_fetch.append(error)
+        return Snapshot(activities=[])
+
+
+CONNECTORS = {c.name: c for c in (Lists, Raises, Crashes, Hangs, HangsThenFetches)}
 
 
 def collector(api, *, client=None, time_limit=timedelta(seconds=5), keys=None):
@@ -90,7 +105,8 @@ def test_a_successful_run_writes_the_snapshot_then_applies_it(fake_api):
     refresh = fake_api.refreshes[outcome.refresh]
     assert refresh.state == State.APPLYING
     assert [a.key for a in fake_api.snapshots[outcome.refresh].activities] == ["1", "2"]
-    assert refresh.counts.pages_fetched == 1
+    # FakeClient's page is unchanged: fetched, but not new content.
+    assert refresh.counts.pages_fetched == 0
     assert refresh.counts.pages_unchanged == 1
     assert refresh.counts.activities_found == 2
     assert outcome.operation == "operations/apply-1"
@@ -106,7 +122,7 @@ def test_a_connector_that_raises_fails_its_refresh_and_writes_no_snapshot(fake_a
     assert refresh.state == State.FAILED
     assert refresh.failure.reason == refresh_pb2.Refresh.Failure.PARSE
     assert refresh.failure.detail == "no meet table"
-    assert refresh.counts.pages_fetched == 1
+    assert refresh.counts.pages_unchanged == 1
 
 
 def test_failed_fetches_and_crashes_have_their_own_reasons(fake_api):
@@ -133,6 +149,24 @@ def test_a_connector_past_its_time_limit_is_stopped(fake_api):
     assert fake_api.refreshes[outcome.refresh].state == State.FAILED
 
 
+def test_a_connector_past_its_time_limit_fetches_nothing_more(fake_api):
+    source = fake_api.add_source("slow", connector="hangs-then-fetches")
+    client = FakeClient()
+    release.clear()
+    try:
+        outcome = collector(fake_api, client=client, time_limit=timedelta(seconds=0.05)).run_source(
+            source
+        )
+    finally:
+        release.set()
+    assert outcome.reason == "TIMEOUT"
+    for _ in range(100):
+        if late_fetch:
+            break
+        threading.Event().wait(0.01)
+    assert "past its time limit" in str(late_fetch[0])
+
+
 def test_a_source_naming_a_missing_connector_fails(fake_api):
     source = fake_api.add_source("new", connector="not-deployed-yet")
     outcome = collector(fake_api).run_source(source)
@@ -155,6 +189,36 @@ def test_a_retried_create_takes_effect_once(fake_api):
     second = same_key.run_source(source)
     assert first.refresh == second.refresh
     assert len(fake_api.refreshes) == 1
+
+
+def test_a_create_that_may_not_have_arrived_is_retried_with_the_same_key(fake_api):
+    fake_api.fail["CreateRefresh"] = [FakeRpcError(grpc.StatusCode.UNAVAILABLE)]
+    source = fake_api.add_source("club", connector="lists")
+    keys = iter(["key-1", "key-2"])
+    outcome = collector(fake_api, keys=lambda: next(keys)).run_source(source)
+    assert outcome.succeeded
+    assert fake_api.calls[:2] == ["CreateRefresh", "CreateRefresh"]
+    assert list(fake_api.keys) == ["key-1"]
+
+
+def test_a_source_whose_refresh_cant_be_created_doesnt_stop_the_rest(fake_api):
+    fake_api.add_source("disabled-meanwhile", connector="lists")
+    fake_api.add_source("club", connector="lists")
+    fake_api.fail["CreateRefresh"] = [FakeRpcError(grpc.StatusCode.FAILED_PRECONDITION, "off")]
+    outcomes = collector(fake_api).run_due()
+    assert [(o.source, o.reason) for o in outcomes] == [
+        ("sources/disabled-meanwhile", "CREATE"),
+        ("sources/club", ""),
+    ]
+    assert outcomes[0].detail == "FAILED_PRECONDITION: off"
+    assert outcomes[1].succeeded
+
+
+def test_every_call_to_the_api_has_a_deadline(fake_api):
+    fake_api.add_source("club", connector="lists")
+    collector(fake_api).run_due()
+    assert fake_api.timeouts
+    assert set(fake_api.timeouts) == {run.RPC_TIMEOUT.total_seconds()}
 
 
 def test_due_sources_are_chosen_from_their_last_refreshes(fake_api):

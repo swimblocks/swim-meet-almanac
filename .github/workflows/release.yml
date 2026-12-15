@@ -27,8 +27,9 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     env:
-      # Secrets can't appear in an if:, so expose whether the deployment is set up.
-      READY: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && secrets.GCP_RELEASE_SERVICE_ACCOUNT != '' }}
+      # Secrets can't appear in an if:, so expose whether the deployment is set up: the
+      # identity, where the collector's image goes, and the API. The audience is optional.
+      READY: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && secrets.GCP_RELEASE_SERVICE_ACCOUNT != '' && secrets.COLLECTOR_IMAGE != '' && secrets.ALMANAC_API_URL != '' }}
     steps:
       - id: check
         run: |
@@ -93,7 +94,7 @@ jobs:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_RELEASE_SERVICE_ACCOUNT }}
           token_format: id_token
-          id_token_audience: ${{ secrets.ALMANAC_API_AUDIENCE }}
+          id_token_audience: ${{ secrets.ALMANAC_API_AUDIENCE || secrets.ALMANAC_API_URL }}
           id_token_include_email: true
       - uses: astral-sh/setup-uv@v10.1.0
       - run: uv sync --locked --no-dev --all-packages

@@ -28,7 +28,7 @@ __all__ = ["LISTING_URL", "SwimmingCa", "listing_url", "parse_listing"]
 
 LISTING_URL = "https://www.swimming.ca/events-results-hub/upcoming-meets/"
 MEET_URL = re.compile(r"/swim-meet/(\d+)/?$")
-MEET_SYSTEM = "urn:almanac.swimblocks.org:swimming-ca-meet"
+MEET_SYSTEM = "https://almanac.swimblocks.org/identifiers/swimming-ca-meet"
 COLUMNS = ["Date", "Meet Name", "Province", "Club", "Course", "Meet Type", "Status"]
 NO_MEETS = "No Meets Found"
 
@@ -174,7 +174,7 @@ def _activity(row: Tag, year: int, month: int, province_code: str) -> activity_p
         meet_type=meet_type,
         identifiers=[
             activity_pb2.Identifier(
-                system=MEET_SYSTEM, value=meet[1], use=activity_pb2.Identifier.OFFICIAL
+                system=MEET_SYSTEM, value=meet[1], use=activity_pb2.Identifier.CANONICAL
             )
         ],
     )

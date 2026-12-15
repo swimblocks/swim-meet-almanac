@@ -55,7 +55,7 @@ def test_reads_every_meet_on_the_listing():
     assert meet.course == activity_pb2.SCM
     assert meet.province == "CA-ON"
     assert [(i.system, i.value) for i in meet.identifiers] == [
-        ("urn:almanac.swimblocks.org:swimming-ca-meet", "62658")
+        ("https://almanac.swimblocks.org/identifiers/swimming-ca-meet", "62658")
     ]
     assert meet.page_uri == listing_url("63456")
     assert meet.page_revision == "fixtures/listing-ontario.html"

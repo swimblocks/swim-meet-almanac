@@ -494,6 +494,11 @@ components:
             The kind of meet as the Source words it, such as `Invitational (open)` or
              `Class II Time Trial`.
       title: ActivityData
+      required:
+        - key
+        - name
+        - kind
+        - page_uri
       additionalProperties: false
       description: |-
         What a Source says about one Activity: an entry of a
@@ -537,6 +542,8 @@ components:
           description: What the run did. Ignored when the Refresh has already been applied.
           $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
       title: ApplyRefreshRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [ApplyRefresh][swimblocks.almanac.v1.AlmanacService.ApplyRefresh].
     swimblocks.almanac.v1.ApplySourceRequest:
@@ -551,6 +558,9 @@ components:
           description: The Source's settings.
           $ref: '#/components/schemas/swimblocks.almanac.v1.Source'
       title: ApplySourceRequest
+      required:
+        - path
+        - source
       additionalProperties: false
       description: The request of [ApplySource][swimblocks.almanac.v1.AlmanacService.ApplySource].
     swimblocks.almanac.v1.Course:
@@ -580,6 +590,9 @@ components:
              first one created.
           $ref: '#/components/schemas/aep.api.IdempotencyKey'
       title: CreateRefreshRequest
+      required:
+        - parent
+        - refresh
       additionalProperties: false
       description: The request of [CreateRefresh][swimblocks.almanac.v1.AlmanacService.CreateRefresh].
     swimblocks.almanac.v1.FailRefreshRequest:
@@ -602,6 +615,9 @@ components:
           description: What the run did before it failed.
           $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
       title: FailRefreshRequest
+      required:
+        - path
+        - failure
       additionalProperties: false
       description: The request of [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
     swimblocks.almanac.v1.GetActivityRequest:
@@ -612,6 +628,8 @@ components:
           title: path
           description: The Activity's path, `sources/{source}/activities/{activity}`.
       title: GetActivityRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetActivity][swimblocks.almanac.v1.AlmanacService.GetActivity].
     swimblocks.almanac.v1.GetMeetRequest:
@@ -622,6 +640,8 @@ components:
           title: path
           description: The Meet's path, `meets/{meet}`.
       title: GetMeetRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetMeet][swimblocks.almanac.v1.AlmanacService.GetMeet].
     swimblocks.almanac.v1.GetOperationRequest:
@@ -632,6 +652,8 @@ components:
           title: path
           description: The Operation's path, `operations/{operation}`.
       title: GetOperationRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetOperation][swimblocks.almanac.v1.AlmanacService.GetOperation].
     swimblocks.almanac.v1.GetRefreshRequest:
@@ -642,6 +664,8 @@ components:
           title: path
           description: The Refresh's path, `sources/{source}/refreshes/{refresh}`.
       title: GetRefreshRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetRefresh][swimblocks.almanac.v1.AlmanacService.GetRefresh].
     swimblocks.almanac.v1.GetSnapshotRequest:
@@ -652,6 +676,8 @@ components:
           title: path
           description: The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
       title: GetSnapshotRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetSnapshot][swimblocks.almanac.v1.AlmanacService.GetSnapshot].
     swimblocks.almanac.v1.GetSourceRequest:
@@ -662,6 +688,8 @@ components:
           title: path
           description: The Source's path, `sources/{source}`.
       title: GetSourceRequest
+      required:
+        - path
       additionalProperties: false
       description: The request of [GetSource][swimblocks.almanac.v1.AlmanacService.GetSource].
     swimblocks.almanac.v1.Identifier:
@@ -686,6 +714,9 @@ components:
           description: How the identifier is used.
           $ref: '#/components/schemas/swimblocks.almanac.v1.Identifier.Use'
       title: Identifier
+      required:
+        - system
+        - value
       additionalProperties: false
       description: An identifier a meet is known by elsewhere, after FHIR's Identifier type.
     swimblocks.almanac.v1.Identifier.Use:
@@ -726,6 +757,8 @@ components:
              `data.key`, `data.kind` and `data.reported_state`, with `&&`, `||`, `!` and
              parentheses.
       title: ListActivitiesRequest
+      required:
+        - parent
       additionalProperties: false
       description: The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
     swimblocks.almanac.v1.ListActivitiesResponse:
@@ -826,6 +859,8 @@ components:
             A CEL expression the Refreshes must match (AEP-160), such as `state == "RUNNING"`:
              `==` and `!=` on `state`, with `&&`, `||`, `!` and parentheses.
       title: ListRefreshesRequest
+      required:
+        - parent
       additionalProperties: false
       description: The request of [ListRefreshes][swimblocks.almanac.v1.AlmanacService.ListRefreshes].
     swimblocks.almanac.v1.ListRefreshesResponse:
@@ -1081,6 +1116,8 @@ components:
           description: When the Refresh last changed.
           $ref: '#/components/schemas/google.protobuf.Timestamp'
       title: Refresh
+      required:
+        - start_time
       additionalProperties: false
       description: |-
         One run of a Source by the collector, whether it succeeded or not.
@@ -1134,6 +1171,8 @@ components:
             A description of the failure for people. Its wording may change; use `reason` in
              code.
       title: Failure
+      required:
+        - reason
       additionalProperties: false
       description: Why a Refresh failed.
     swimblocks.almanac.v1.Refresh.Failure.Reason:
@@ -1270,6 +1309,11 @@ components:
           description: When the Source's settings or health last changed.
           $ref: '#/components/schemas/google.protobuf.Timestamp'
       title: Source
+      required:
+        - display_name
+        - kind
+        - connector
+        - mode
       additionalProperties: false
       description: |-
         A site that publishes Activities: swimming.ca's listings, a governing body's calendar, or
@@ -1312,6 +1356,9 @@ components:
              only choice.
           $ref: '#/components/schemas/google.protobuf.FieldMask'
       title: UpdateSnapshotRequest
+      required:
+        - path
+        - snapshot
       additionalProperties: false
       description: The request of [UpdateSnapshot][swimblocks.almanac.v1.AlmanacService.UpdateSnapshot].
 security:
@@ -1529,6 +1576,7 @@ paths:
             type: string
       requestBody:
         description: The Source's settings.
+        required: true
         content:
           application/json:
             schema:
@@ -1700,7 +1748,6 @@ paths:
           description: |-
             The unique key to use for idempotency.
              string key = 1;
-          required: true
           schema:
             type: string
             title: key
@@ -1712,7 +1759,6 @@ paths:
              If this is further in the past than the lifetime of the idempotency key
              (which *may* exceed the annotated minimum lifetime), the server *must*
              return an error.
-          required: true
           schema:
             type: string
             examples:
@@ -1721,6 +1767,7 @@ paths:
             format: date-time
       requestBody:
         description: 'The Refresh: its `start_time`.'
+        required: true
         content:
           application/json:
             schema:
@@ -1833,6 +1880,7 @@ paths:
             type: string
       requestBody:
         description: The Snapshot.
+        required: true
         content:
           application/json:
             schema:

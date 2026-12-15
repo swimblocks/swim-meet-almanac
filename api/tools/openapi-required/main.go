@@ -10,7 +10,9 @@
 //   - a message's schema lists its REQUIRED fields under `required`;
 //   - a query parameter is required only if its field and every field it is nested in are
 //     REQUIRED, so `request_id.key` is optional when `request_id` is;
-//   - a request body taken from one field (`body: "refresh"`) is required if that field is.
+//   - a request body taken from one field (`body: "refresh"`) is required if that field is;
+//   - a request body that is the request message less its URL fields (`body: "*"`), written
+//     inline, lists the message's REQUIRED fields it has.
 //
 // A field is REQUIRED if (aep.api.field_info).field_behavior or (google.api.field_behavior)
 // says so. A stopgap until the org's shared OpenAPI post-processor does this for every API.
@@ -184,7 +186,16 @@ func markOperation(op *yaml.Node, files *protoregistry.Files) error {
 
 	if body := get(op, "requestBody"); body != nil {
 		rule, _ := proto.GetExtension(method.Options(), annotations.E_Http).(*annotations.HttpRule)
-		if field := rule.GetBody(); field != "" && field != "*" {
+		if field := rule.GetBody(); field == "*" {
+			// With fields in the URL, the body is the request message inline, less those
+			// fields; markSchema lists only the properties it has.
+			content := get(body, "content")
+			for i := 1; content != nil && i < len(content.Content); i += 2 {
+				if schema := get(content.Content[i], "schema"); get(schema, "$ref") == nil {
+					markSchema(schema, input)
+				}
+			}
+		} else if field != "" {
 			required, err := pathRequired(input, field)
 			if err != nil {
 				return err

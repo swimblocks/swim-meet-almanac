@@ -2158,7 +2158,7 @@ export interface operations {
                      * failure
                      * @description Why the run failed.
                      */
-                    failure?: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure"];
+                    failure: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure"];
                     /**
                      * end_time
                      * @description When the run ended.

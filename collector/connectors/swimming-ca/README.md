@@ -19,8 +19,8 @@ robots.txt and sit behind a challenge, so they are never fetched.
 - **Pages:** the listing with no month chosen, which shows the coming months under a heading
   each, then any month the month selector offers that the first page shows no heading for.
 - **Each row:** the meet page's number (the Activity's key and its
-  `urn:almanac.swimblocks.org:swimming-ca-meet` identifier), dates, name, host club and
-  course, meet type and status. A meet type with "Time Trial" in it is a time trial; every
+  `https://almanac.swimblocks.org/identifiers/swimming-ca-meet` identifier), dates, name,
+  host club and course, meet type and status. A meet type with "Time Trial" in it is a time trial; every
   other row is a meet. The status, kept as `reported_state_text`, sets `reported_state`:
   Awaiting Approval, Listed, Active (entries open, with a deadline) and Cancelled are the
   ones seen so far; any other leaves it unset.

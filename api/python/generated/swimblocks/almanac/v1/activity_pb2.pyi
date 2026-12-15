@@ -122,14 +122,14 @@ class Identifier(_message.Message):
         __slots__ = ()
         USE_UNSPECIFIED: _ClassVar[Identifier.Use]
         USUAL: _ClassVar[Identifier.Use]
-        OFFICIAL: _ClassVar[Identifier.Use]
-        TEMP: _ClassVar[Identifier.Use]
+        CANONICAL: _ClassVar[Identifier.Use]
+        TEMPORARY: _ClassVar[Identifier.Use]
         SECONDARY: _ClassVar[Identifier.Use]
         OLD: _ClassVar[Identifier.Use]
     USE_UNSPECIFIED: Identifier.Use
     USUAL: Identifier.Use
-    OFFICIAL: Identifier.Use
-    TEMP: Identifier.Use
+    CANONICAL: Identifier.Use
+    TEMPORARY: Identifier.Use
     SECONDARY: Identifier.Use
     OLD: Identifier.Use
     SYSTEM_FIELD_NUMBER: _ClassVar[int]

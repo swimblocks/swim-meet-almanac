@@ -37,7 +37,7 @@ export async function findMeet(api: Api, slug: string): Promise<Meet | null> {
   return data.results?.[0] ?? null;
 }
 
-export const SWIMMING_CA_MEET = "urn:almanac.swimblocks.org:swimming-ca-meet";
+export const SWIMMING_CA_MEET = "https://almanac.swimblocks.org/identifiers/swimming-ca-meet";
 
 // The meet's page on swimming.ca, its official page, when it has one.
 export function officialPage(meet: Meet): { id: string; url: string } | null {

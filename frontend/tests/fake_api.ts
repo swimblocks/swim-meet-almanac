@@ -36,7 +36,9 @@ export const MURRAY_DRUDGE: Meet = {
   province: "CA-ON",
   state: "LISTED",
   scope: "IN_PROVINCE",
-  identifiers: [{ system: "urn:almanac.swimblocks.org:swimming-ca-meet", value: "62658" }],
+  identifiers: [
+    { system: "https://almanac.swimblocks.org/identifiers/swimming-ca-meet", value: "62658" },
+  ],
   update_time: "2026-11-09T15:00:00Z",
 };
 

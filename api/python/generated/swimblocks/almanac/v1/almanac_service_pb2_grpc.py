@@ -256,6 +256,12 @@ class AlmanacServiceServicer:
         Errors: `INVALID_ARGUMENT` for a Snapshot over 4 MiB or 5,000 Activities, two
         Activities sharing a `key`, or an Activity without a required field;
         `FAILED_PRECONDITION` for a Refresh that is not `RUNNING`.
+
+        (-- The signature names `path`: the request carries the Snapshot's path in its own
+        field, as AEP-134 has it, and the Snapshot's `path` is output only, so a signature
+        without it could not say which Snapshot to write. The linter's rule expects
+        `snapshot,update_mask`, from APIs whose resource carries its own name.
+        api-linter: core::0134::method-signature=disabled --)
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

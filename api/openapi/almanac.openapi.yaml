@@ -2003,6 +2003,8 @@ paths:
                   description: What the run did before it failed.
                   $ref: '#/components/schemas/swimblocks.almanac.v1.Refresh.Counts'
               title: FailRefreshRequest
+              required:
+                - failure
               additionalProperties: false
               description: The request of [FailRefresh][swimblocks.almanac.v1.AlmanacService.FailRefresh].
         required: true

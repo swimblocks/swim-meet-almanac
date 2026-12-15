@@ -49,6 +49,15 @@ def test_a_bad_file_names_itself(tmp_path):
         sources.load_all(tmp_path)
 
 
+def test_a_missing_settings_folder_is_an_error_not_no_sources(tmp_path):
+    with pytest.raises(sources.SettingsError, match="no such folder"):
+        sources.load_all(tmp_path / "mistyped")
+
+
+def test_an_empty_settings_folder_is_no_sources(tmp_path):
+    assert sources.load_all(tmp_path) == {}
+
+
 def test_applies_new_and_changed_sources(fake_api, tmp_path):
     write(tmp_path, "club")
     applied = sources.apply(fake_api, sources.load_all(tmp_path))

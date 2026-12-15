@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import Callable
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import grpc
@@ -25,6 +26,10 @@ import almanac_api
 API_URL_ENV = "ALMANAC_API_URL"
 AUDIENCE_ENV = "ALMANAC_API_AUDIENCE"
 ID_TOKEN_ENV = "ALMANAC_ID_TOKEN"
+
+# The deadline of each call the collector makes to the API, so a stalled service can't hold
+# up a run.
+RPC_TIMEOUT = timedelta(minutes=1)
 
 
 class ConfigError(Exception):

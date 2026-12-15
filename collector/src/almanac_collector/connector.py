@@ -72,14 +72,21 @@ class Connector(Protocol):
 
 class RecordingFetcher:
     """Wraps a fetch service client as a `Fetcher`, keeping every page it returned and
-    counting the fetches that failed."""
+    counting the fetches that failed. Once stopped, every fetch fails."""
 
     def __init__(self, client) -> None:
         self._client = client
+        self._stopped = False
         self.pages: list[Page] = []
         self.failed = 0
 
+    def stop(self) -> None:
+        """Fail every later fetch: for a run past its time limit, so it fetches no more."""
+        self._stopped = True
+
     def get(self, url: str, *, max_age: timedelta | None = None) -> Page:
+        if self._stopped:
+            raise FetchError(f"fetching {url}: the run is past its time limit")
         seconds = None if max_age is None else int(max_age.total_seconds())
         try:
             page = self._client.get(url, max_age=seconds)

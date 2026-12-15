@@ -19,6 +19,7 @@ from swimblocks.almanac.v1 import almanac_service_pb2 as service_pb2
 from swimblocks.almanac.v1 import source_pb2
 
 from almanac_collector import log
+from almanac_collector.api import RPC_TIMEOUT
 
 SETTINGS_FILE = "source.yaml"
 
@@ -48,7 +49,11 @@ def load(path: Path) -> source_pb2.Source:
 
 
 def load_all(folder: Path) -> dict[str, source_pb2.Source]:
-    """Every Source in `folder`, by ID: the name of the folder holding its settings."""
+    """Every Source in `folder`, by ID: the name of the folder holding its settings. A
+    missing folder is an error, not an empty one, since applying no Sources disables them
+    all."""
+    if not folder.is_dir():
+        raise SettingsError(f"{folder}: no such folder")
     return {path.parent.name: load(path) for path in sorted(folder.glob(f"*/{SETTINGS_FILE}"))}
 
 
@@ -73,7 +78,10 @@ class Applied:
 def _existing(stub) -> dict[str, source_pb2.Source]:
     found, token = {}, ""
     while True:
-        page = stub.ListSources(service_pb2.ListSourcesRequest(page_token=token))
+        page = stub.ListSources(
+            service_pb2.ListSourcesRequest(page_token=token),
+            timeout=RPC_TIMEOUT.total_seconds(),
+        )
         for source in page.results:
             found[source.path.removeprefix("sources/")] = source
         token = page.next_page_token
@@ -107,7 +115,10 @@ def apply(stub, wanted: dict[str, source_pb2.Source]) -> Applied:
 
 def _put(stub, source_id: str, source: source_pb2.Source) -> None:
     try:
-        stub.ApplySource(service_pb2.ApplySourceRequest(path=f"sources/{source_id}", source=source))
+        stub.ApplySource(
+            service_pb2.ApplySourceRequest(path=f"sources/{source_id}", source=source),
+            timeout=RPC_TIMEOUT.total_seconds(),
+        )
     except grpc.RpcError as error:
         log.event(
             "source_apply_failed",

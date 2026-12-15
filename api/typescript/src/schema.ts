@@ -820,7 +820,8 @@ export interface components {
             /**
              * request_id
              * @description Makes a retried call take effect once: a call with the same key returns the Refresh the
-             *      first one created.
+             *      first one created. The key is kept with the Refresh, so it holds as long as the Refresh
+             *      does: at least 90 days.
              */
             request_id?: components["schemas"]["aep.api.IdempotencyKey"];
         };

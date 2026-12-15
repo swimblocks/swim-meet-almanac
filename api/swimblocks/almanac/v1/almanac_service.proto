@@ -255,9 +255,11 @@ message CreateRefreshRequest {
   }];
 
   // Makes a retried call take effect once: a call with the same key returns the Refresh the
-  // first one created.
+  // first one created. The key is kept with the Refresh, so it holds as long as the Refresh
+  // does: at least 90 days.
   aep.api.IdempotencyKey request_id = 3 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OPTIONAL]
+    minimum_lifetime: {seconds: 7776000}
   }];
 }
 

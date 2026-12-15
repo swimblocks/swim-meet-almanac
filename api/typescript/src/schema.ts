@@ -664,17 +664,17 @@ export interface components {
              * @description The Source's own key for the Activity, unique among its Activities and stable across
              *      its Refreshes, such as a swimming.ca meet ID or a platform's event slug.
              */
-            key?: string;
+            key: string;
             /**
              * name
              * @description The Activity's name, as the Source gives it.
              */
-            name?: string;
+            name: string;
             /**
              * kind
              * @description What kind of activity it is.
              */
-            kind?: components["schemas"]["swimblocks.almanac.v1.ActivityData.Kind"];
+            kind: components["schemas"]["swimblocks.almanac.v1.ActivityData.Kind"];
             /**
              * start_date
              * @description The first day. Unset when the Source gives no full date.
@@ -720,7 +720,7 @@ export interface components {
              * page_uri
              * @description The page the Activity was read from.
              */
-            page_uri?: string;
+            page_uri: string;
             /**
              * page_revision
              * @description The fetch service revision of that page that the Activity was read from, such as
@@ -768,7 +768,7 @@ export interface components {
              * path
              * @description The Refresh's path, `sources/{source}/refreshes/{refresh}`.
              */
-            path?: string;
+            path: string;
             /**
              * end_time
              * @description When the run ended. Ignored when the Refresh has already been applied.
@@ -789,12 +789,12 @@ export interface components {
              * path
              * @description The Source's path, `sources/{source}`.
              */
-            path?: string;
+            path: string;
             /**
              * source
              * @description The Source's settings.
              */
-            source?: components["schemas"]["swimblocks.almanac.v1.Source"];
+            source: components["schemas"]["swimblocks.almanac.v1.Source"];
         };
         /**
          * Course
@@ -811,16 +811,17 @@ export interface components {
              * parent
              * @description The Source being run, `sources/{source}`.
              */
-            parent?: string;
+            parent: string;
             /**
              * refresh
              * @description The Refresh: its `start_time`.
              */
-            refresh?: components["schemas"]["swimblocks.almanac.v1.Refresh"];
+            refresh: components["schemas"]["swimblocks.almanac.v1.Refresh"];
             /**
              * request_id
              * @description Makes a retried call take effect once: a call with the same key returns the Refresh the
-             *      first one created.
+             *      first one created. The key is kept with the Refresh, so it holds as long as the Refresh
+             *      does: at least 90 days.
              */
             request_id?: components["schemas"]["aep.api.IdempotencyKey"];
         };
@@ -833,12 +834,12 @@ export interface components {
              * path
              * @description The Refresh's path, `sources/{source}/refreshes/{refresh}`.
              */
-            path?: string;
+            path: string;
             /**
              * failure
              * @description Why the run failed.
              */
-            failure?: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure"];
+            failure: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure"];
             /**
              * end_time
              * @description When the run ended.
@@ -859,7 +860,7 @@ export interface components {
              * path
              * @description The Activity's path, `sources/{source}/activities/{activity}`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * GetMeetRequest
@@ -870,7 +871,7 @@ export interface components {
              * path
              * @description The Meet's path, `meets/{meet}`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * GetOperationRequest
@@ -881,7 +882,7 @@ export interface components {
              * path
              * @description The Operation's path, `operations/{operation}`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * GetRefreshRequest
@@ -892,7 +893,7 @@ export interface components {
              * path
              * @description The Refresh's path, `sources/{source}/refreshes/{refresh}`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * GetSnapshotRequest
@@ -903,7 +904,7 @@ export interface components {
              * path
              * @description The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * GetSourceRequest
@@ -914,7 +915,7 @@ export interface components {
              * path
              * @description The Source's path, `sources/{source}`.
              */
-            path?: string;
+            path: string;
         };
         /**
          * Identifier
@@ -923,19 +924,22 @@ export interface components {
         "swimblocks.almanac.v1.Identifier": {
             /**
              * system
-             * @description The system the identifier belongs to, as a URI:
+             * @description The system the identifier belongs to, as a URI. Like FHIR's systems, it names the
+             *      system and need not resolve:
              *
-             *      - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
-             *      - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
-             *        number.
-             *      - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
+             *      - `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`: a meet's ID on
+             *        swimming.ca.
+             *      - `https://almanac.swimblocks.org/identifiers/swimming-canada-sanction`: a Swimming
+             *        Canada sanction number.
+             *      - `https://almanac.swimblocks.org/identifiers/swimrankings-meet`: a meet's ID on
+             *        SwimRankings.
              */
-            system?: string;
+            system: string;
             /**
              * value
              * @description The identifier, as the system writes it.
              */
-            value?: string;
+            value: string;
             /**
              * use
              * @description How the identifier is used.
@@ -944,10 +948,11 @@ export interface components {
         };
         /**
          * Use
-         * @description How an identifier is used, as FHIR's `use`.
+         * @description How an identifier is used, as FHIR's `use`, with `CANONICAL` for FHIR's `official`
+         *      (an official, in swimming, is a person) and `TEMPORARY` spelled out.
          * @enum {string}
          */
-        "swimblocks.almanac.v1.Identifier.Use": "USE_UNSPECIFIED" | "USUAL" | "OFFICIAL" | "TEMP" | "SECONDARY" | "OLD";
+        "swimblocks.almanac.v1.Identifier.Use": "USE_UNSPECIFIED" | "USUAL" | "CANONICAL" | "TEMPORARY" | "SECONDARY" | "OLD";
         /**
          * ListActivitiesRequest
          * @description The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].
@@ -957,7 +962,7 @@ export interface components {
              * parent
              * @description The Source, `sources/{source}`, or `sources/-` for every Source.
              */
-            parent?: string;
+            parent: string;
             /**
              * max_page_size
              * Format: int32
@@ -1062,7 +1067,7 @@ export interface components {
              * parent
              * @description The Source, `sources/{source}`, or `sources/-` for every Source.
              */
-            parent?: string;
+            parent: string;
             /**
              * max_page_size
              * Format: int32
@@ -1316,7 +1321,7 @@ export interface components {
              * start_time
              * @description When the collector started the run.
              */
-            start_time?: components["schemas"]["google.protobuf.Timestamp"];
+            start_time: components["schemas"]["google.protobuf.Timestamp"];
             /**
              * end_time
              * @description When the run ended: set by
@@ -1392,7 +1397,7 @@ export interface components {
              * reason
              * @description The kind of failure.
              */
-            reason?: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure.Reason"];
+            reason: components["schemas"]["swimblocks.almanac.v1.Refresh.Failure.Reason"];
             /**
              * detail
              * @description A description of the failure for people. Its wording may change; use `reason` in
@@ -1465,17 +1470,17 @@ export interface components {
              * display_name
              * @description The Source's name for people, such as `Region of Waterloo Swim Club`.
              */
-            display_name?: string;
+            display_name: string;
             /**
              * kind
              * @description What kind of publisher the Source is.
              */
-            kind?: components["schemas"]["swimblocks.almanac.v1.Source.Kind"];
+            kind: components["schemas"]["swimblocks.almanac.v1.Source.Kind"];
             /**
              * connector
              * @description The collector's connector that reads the Source, such as `sportsengine-motion`.
              */
-            connector?: string;
+            connector: string;
             /**
              * connector_options
              * @description The connector's own settings, such as the team a platform knows the club by. Each
@@ -1486,7 +1491,7 @@ export interface components {
              * mode
              * @description How the Source's Activities reach the almanac.
              */
-            mode?: components["schemas"]["swimblocks.almanac.v1.Source.Mode"];
+            mode: components["schemas"]["swimblocks.almanac.v1.Source.Mode"];
             /**
              * refresh_interval
              * @description How often the collector reads a `PULL` Source, such as `86400s`.
@@ -1558,12 +1563,12 @@ export interface components {
              * path
              * @description The Snapshot's path, `sources/{source}/refreshes/{refresh}/snapshot`.
              */
-            path?: string;
+            path: string;
             /**
              * snapshot
              * @description The Snapshot.
              */
-            snapshot?: components["schemas"]["swimblocks.almanac.v1.Snapshot"];
+            snapshot: components["schemas"]["swimblocks.almanac.v1.Snapshot"];
             /**
              * update_mask
              * @description The fields to write. Empty, or `*`, writes all of them; in this version that is the
@@ -1784,7 +1789,7 @@ export interface operations {
             cookie?: never;
         };
         /** @description The Source's settings. */
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["swimblocks.almanac.v1.Source"];
             };
@@ -1934,12 +1939,12 @@ export interface operations {
     };
     "swimblocks.almanac.v1.AlmanacService.CreateRefresh": {
         parameters: {
-            query: {
+            query?: {
                 /**
                  * @description The unique key to use for idempotency.
                  *      string key = 1;
                  */
-                "request_id.key": string;
+                "request_id.key"?: string;
                 /**
                  * @description The timestamp at which the first request was sent.
                  *
@@ -1947,7 +1952,7 @@ export interface operations {
                  *      (which *may* exceed the annotated minimum lifetime), the server *must*
                  *      return an error.
                  */
-                "request_id.first_sent": string;
+                "request_id.first_sent"?: string;
             };
             header?: never;
             path: {
@@ -1956,7 +1961,7 @@ export interface operations {
             cookie?: never;
         };
         /** @description The Refresh: its `start_time`. */
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["swimblocks.almanac.v1.Refresh"];
             };
@@ -2063,7 +2068,7 @@ export interface operations {
             cookie?: never;
         };
         /** @description The Snapshot. */
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["swimblocks.almanac.v1.Snapshot"];
             };

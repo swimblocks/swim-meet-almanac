@@ -5,7 +5,8 @@
 # result; CI fails if the committed files differ from what it generates.
 #
 # Needs Go, Node and uv. Every tool is pinned: buf, api-linter and
-# protoc-gen-connect-openapi in tools/go.mod, built into .bin/; protoc and its Python
+# protoc-gen-connect-openapi in tools/go.mod, built into .bin/ with openapi-required
+# (tools/openapi-required/); protoc and its Python
 # plugins by GRPCIO_TOOLS below; openapi-typescript in typescript/package-lock.json.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,7 +18,8 @@ GRPCIO_TOOLS=grpcio-tools==1.86.0
 go -C tools build -o ../.bin/ \
   github.com/bufbuild/buf/cmd/buf \
   github.com/aep-dev/api-linter/cmd/api-linter \
-  connectrpc.com/protoc-gen-connect-openapi
+  connectrpc.com/protoc-gen-connect-openapi \
+  ./openapi-required
 export PATH="$PWD/.bin:$PATH"
 
 # OpenAPI (buf.gen.yaml).
@@ -30,11 +32,18 @@ buf generate
 sed -i.bak 's/{refreshe}/{refresh}/g; s/: refreshe$/: refresh/' openapi/almanac.openapi.yaml
 rm openapi/almanac.openapi.yaml.bak
 
+# The protos, with their dependencies at the commits buf.lock locks, as one descriptor set:
+# for openapi-required, and for protoc below.
+buf build -o .bin/api.binpb
+
+# protoc-gen-connect-openapi reads only google.api.field_behavior, not AEP's field_info, so
+# mark the required fields, query parameters and request bodies from the protos.
+openapi-required .bin/api.binpb openapi/almanac.openapi.yaml
+
 # Python: the API's messages and gRPC stub, and the messages of the annotation protos it
 # imports that no PyPI package provides (AEP's, and the protovalidate proto AEP's
-# problem_details.proto imports). googleapis's come from googleapis-common-protos. buf
-# builds them all, at the commits buf.lock locks, into one descriptor set for protoc.
-buf build -o .bin/api.binpb
+# problem_details.proto imports). googleapis's come from googleapis-common-protos. protoc
+# reads them all from the descriptor set built above.
 rm -rf python/generated
 mkdir python/generated
 protoc() {

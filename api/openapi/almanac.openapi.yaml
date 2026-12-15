@@ -699,12 +699,15 @@ components:
           type: string
           title: system
           description: |-
-            The system the identifier belongs to, as a URI:
+            The system the identifier belongs to, as a URI. Like FHIR's systems, it names the
+             system and need not resolve:
 
-             - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
-             - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
-               number.
-             - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
+             - `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`: a meet's ID on
+               swimming.ca.
+             - `https://almanac.swimblocks.org/identifiers/swimming-canada-sanction`: a Swimming
+               Canada sanction number.
+             - `https://almanac.swimblocks.org/identifiers/swimrankings-meet`: a meet's ID on
+               SwimRankings.
         value:
           type: string
           title: value
@@ -725,11 +728,13 @@ components:
       enum:
         - USE_UNSPECIFIED
         - USUAL
-        - OFFICIAL
-        - TEMP
+        - CANONICAL
+        - TEMPORARY
         - SECONDARY
         - OLD
-      description: How an identifier is used, as FHIR's `use`.
+      description: |-
+        How an identifier is used, as FHIR's `use`, with `CANONICAL` for FHIR's `official`
+         (an official, in swimming, is a person) and `TEMPORARY` spelled out.
     swimblocks.almanac.v1.ListActivitiesRequest:
       type: object
       properties:

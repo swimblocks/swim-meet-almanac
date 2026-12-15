@@ -923,12 +923,15 @@ export interface components {
         "swimblocks.almanac.v1.Identifier": {
             /**
              * system
-             * @description The system the identifier belongs to, as a URI:
+             * @description The system the identifier belongs to, as a URI. Like FHIR's systems, it names the
+             *      system and need not resolve:
              *
-             *      - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
-             *      - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
-             *        number.
-             *      - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
+             *      - `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`: a meet's ID on
+             *        swimming.ca.
+             *      - `https://almanac.swimblocks.org/identifiers/swimming-canada-sanction`: a Swimming
+             *        Canada sanction number.
+             *      - `https://almanac.swimblocks.org/identifiers/swimrankings-meet`: a meet's ID on
+             *        SwimRankings.
              */
             system: string;
             /**
@@ -944,10 +947,11 @@ export interface components {
         };
         /**
          * Use
-         * @description How an identifier is used, as FHIR's `use`.
+         * @description How an identifier is used, as FHIR's `use`, with `CANONICAL` for FHIR's `official`
+         *      (an official, in swimming, is a person) and `TEMPORARY` spelled out.
          * @enum {string}
          */
-        "swimblocks.almanac.v1.Identifier.Use": "USE_UNSPECIFIED" | "USUAL" | "OFFICIAL" | "TEMP" | "SECONDARY" | "OLD";
+        "swimblocks.almanac.v1.Identifier.Use": "USE_UNSPECIFIED" | "USUAL" | "CANONICAL" | "TEMPORARY" | "SECONDARY" | "OLD";
         /**
          * ListActivitiesRequest
          * @description The request of [ListActivities][swimblocks.almanac.v1.AlmanacService.ListActivities].

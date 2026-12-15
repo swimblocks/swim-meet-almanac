@@ -219,7 +219,8 @@ message ActivityData {
 
 // An identifier a meet is known by elsewhere, after FHIR's Identifier type.
 message Identifier {
-  // How an identifier is used, as FHIR's `use`.
+  // How an identifier is used, as FHIR's `use`, with `CANONICAL` for FHIR's `official`
+  // (an official, in swimming, is a person) and `TEMPORARY` spelled out.
   enum Use {
     // Not known.
     USE_UNSPECIFIED = 0;
@@ -227,11 +228,11 @@ message Identifier {
     // The identifier most often used.
     USUAL = 1;
 
-    // The identifier the issuer considers official.
-    OFFICIAL = 2;
+    // The identifier the issuer considers canonical.
+    CANONICAL = 2;
 
     // An identifier for a limited time.
-    TEMP = 3;
+    TEMPORARY = 3;
 
     // Another identifier.
     SECONDARY = 4;
@@ -240,12 +241,15 @@ message Identifier {
     OLD = 5;
   }
 
-  // The system the identifier belongs to, as a URI:
+  // The system the identifier belongs to, as a URI. Like FHIR's systems, it names the
+  // system and need not resolve:
   //
-  // - `urn:almanac.swimblocks.org:swimming-ca-meet`: a meet's ID on swimming.ca.
-  // - `urn:almanac.swimblocks.org:swimming-canada-sanction`: a Swimming Canada sanction
-  //   number.
-  // - `urn:almanac.swimblocks.org:swimrankings-meet`: a meet's ID on SwimRankings.
+  // - `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`: a meet's ID on
+  //   swimming.ca.
+  // - `https://almanac.swimblocks.org/identifiers/swimming-canada-sanction`: a Swimming
+  //   Canada sanction number.
+  // - `https://almanac.swimblocks.org/identifiers/swimrankings-meet`: a meet's ID on
+  //   SwimRankings.
   string system = 1 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_REQUIRED]
   }];

@@ -116,6 +116,13 @@ describe("the meet page", () => {
     expect(html).not.toContain("Meet package");
   });
 
+  it("links its badges to the season's list, filtered by them", () => {
+    const html = renderToStaticMarkup(<MeetView meet={MURRAY_DRUDGE} now={NOW} />);
+    expect(html).toContain('href="/?season=2026&amp;status=LISTED">Listed</a>');
+    const over = renderToStaticMarkup(<MeetView meet={EARLY} now={NOW} />);
+    expect(over).toContain('href="/?season=2026&amp;status=COMPLETED&amp;past=1">Completed</a>');
+  });
+
   it("says when the host isn't known", () => {
     const html = renderToStaticMarkup(<MeetView meet={EARLY} />);
     expect(html).toContain("<dt>Host</dt><dd>Not known yet</dd>");

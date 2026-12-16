@@ -4,7 +4,7 @@ import type { Meet } from "@swimblocks/almanac-api";
 import { fromCivil, shortRange, weekdayRange } from "@/lib/dates.ts";
 import { COURSES, PROVINCES, STATUSES, type Choices } from "@/lib/filters.ts";
 import { badges, summary } from "@/lib/meets.ts";
-import type { Season } from "@/lib/season.ts";
+import { season as seasonOfYear, type Season } from "@/lib/season.ts";
 import type { Weekend } from "@/lib/weekends.ts";
 import { Badges } from "./badges.tsx";
 
@@ -79,16 +79,20 @@ export function WeekendList(props: WeekendListProps) {
         <button type="submit">Search</button>
       </form>
 
-      <p className="note">
-        <Link href={links.previousSeason}>← Earlier season</Link> ·{" "}
-        <Link href={links.nextSeason}>Later season →</Link>
-        {props.earlierHidden && links.earlier && (
-          <>
-            {" "}
-            · <Link href={links.earlier}>Show earlier weekends</Link>
-          </>
-        )}
-      </p>
+      <nav className="season-bar" aria-label="Season">
+        <Link href={links.previousSeason} rel="prev">
+          ← {seasonOfYear(season.year - 1).label}
+        </Link>
+        <h1>{season.label} season</h1>
+        <Link href={links.nextSeason} rel="next">
+          {seasonOfYear(season.year + 1).label} →
+        </Link>
+      </nav>
+      {props.earlierHidden && links.earlier && (
+        <p className="note">
+          <Link href={links.earlier}>Show earlier weekends</Link>
+        </p>
+      )}
 
       {weekends.map((weekend) =>
         filtered && weekend.meets.length === 0 ? null : (

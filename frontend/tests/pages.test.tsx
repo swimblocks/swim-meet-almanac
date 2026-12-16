@@ -36,6 +36,8 @@ describe("the weekend list", () => {
     expect(html).toContain("Apr 29–May 2");
     expect(html).not.toContain("Fall Splash"); // an earlier weekend
     expect(html).toContain("Show earlier weekends");
+    expect(html).toContain("<h1>2026–27 season</h1>");
+    expect(html).toContain('href="/?season=2025">← 2025–26</a>');
   });
 
   it("shows earlier weekends when asked, marked past", async () => {

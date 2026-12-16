@@ -29,8 +29,9 @@ its Activities stay as last seen.
 The [tutorial](tutorial-write-a-connector.md) walks through one. For a real connector, also:
 
 - Save the pages it reads in its `tests/fixtures/`, with nothing personal in them: no names,
-  emails or phone numbers. Until `almanac-collector capture` exists, save each page from your
-  browser and cut it down to what the tests need. Say in its README where each fixture came
+  emails or phone numbers. Until `almanac-collector capture`
+  ([#20](https://github.com/swimblocks/swim-meet-almanac/issues/20)) exists, save each page
+  from your browser and cut it down to what the tests need. Say in its README where each fixture came
   from and when.
 - Test, at least: a normal page, an empty one, and a page it can't read, which must fail the
   run rather than return less.

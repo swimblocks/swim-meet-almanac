@@ -73,6 +73,15 @@ describe("the weekend list", () => {
     expect(html).toContain("Someday");
   });
 
+  it("doesn't say nothing matches when only meets with no dates do", async () => {
+    const { api } = fakeApi([MURRAY_DRUDGE, { name: "Someday", slug: "someday" }]);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { q: "Someday" }, NOW)} />,
+    );
+    expect(html).toContain("Someday");
+    expect(html).not.toContain("No meets match.");
+  });
+
   it("keeps the earlier weekends when searching or filtering from them", async () => {
     const { api } = fakeApi(MEETS);
     const html = renderToStaticMarkup(

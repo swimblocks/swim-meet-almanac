@@ -87,7 +87,15 @@ export function WeekendList(props: WeekendListProps) {
     };
   return (
     <>
-      <form className="toolbar" method="get" action="/" role="search">
+      {/* Keyed by the choices, so the uncontrolled controls follow the URL when a badge
+          link changes it without reloading the page. */}
+      <form
+        key={JSON.stringify([season.year, choices, props.past])}
+        className="toolbar"
+        method="get"
+        action="/"
+        role="search"
+      >
         <input type="hidden" name="season" value={season.year} />
         {props.past && <input type="hidden" name="past" value="1" />}
         <input
@@ -144,9 +152,11 @@ export function WeekendList(props: WeekendListProps) {
           </section>
         ),
       )}
-      {filtered && weekends.every((w) => w.meets.length + w.continuing.length === 0) && (
-        <p className="empty">No meets match.</p>
-      )}
+      {filtered &&
+        undated.length === 0 &&
+        weekends.every((w) => w.meets.length + w.continuing.length === 0) && (
+          <p className="empty">No meets match.</p>
+        )}
 
       {undated.length > 0 && (
         <section className="weekend">

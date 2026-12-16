@@ -123,6 +123,14 @@ def test_an_empty_listing_has_no_meets():
     assert listing.headings == set()
 
 
+def test_an_empty_listing_that_does_not_say_so_fails_the_run():
+    row = '<tr class="row-heading"><th class="tl tc" colspan="8">No Meets Found</th></tr>'
+    html = EMPTY.read_text(encoding="utf-8").replace(row, "", 1)
+    assert "No Meets Found" not in html
+    with pytest.raises(ParseError, match="no meets and no 'No Meets Found'"):
+        parse_listing(html)
+
+
 def test_a_page_that_is_not_a_listing_fails_the_run():
     fetcher = FixtureFetcher({listing_url("63456"): CHALLENGE})
     with pytest.raises(ParseError, match="no meet listing table"):

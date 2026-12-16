@@ -153,7 +153,8 @@ def parse_listing(html: bytes | str, province_code: str = "") -> Listing:
         The page's meets, month selector and month headings.
 
     Raises:
-        ParseError: The page isn't a listing, or a heading or row can't be read.
+        ParseError: The page isn't a listing, a heading or row can't be read, or it has no
+            meets without saying so.
     """
     soup = BeautifulSoup(html, "lxml")
     table = _listing_table(soup)
@@ -163,6 +164,7 @@ def parse_listing(html: bytes | str, province_code: str = "") -> Listing:
         listing.months = [o["value"] for o in select.find_all("option") if o.get("value")]
 
     year = month = None
+    no_meets = False
     for row in table.select("tbody > tr"):
         if "row-heading" in (row.get("class") or []):
             text = row.get_text(" ", strip=True)
@@ -171,12 +173,19 @@ def parse_listing(html: bytes | str, province_code: str = "") -> Listing:
                     raise ParseError(f"unexpected heading {text!r}")
                 month, year = MONTHS[match[1]], int(match[2])
                 listing.headings.add(f"{year:04d}-{month:02d}")
-            elif text != NO_MEETS:
+            elif text == NO_MEETS:
+                no_meets = True
+            else:
                 raise ParseError(f"unexpected heading {text!r}")
             continue
         if year is None:
             raise ParseError("a meet row before any month heading")
         listing.activities.append(_activity(row, year, month, province_code))
+    if not listing.activities and not no_meets:
+        # An empty table without the site's own marker is more likely a cut-off page or a
+        # new layout than a month with no meets, and a Snapshot from it would mark every
+        # meet gone.
+        raise ParseError(f"no meets and no {NO_MEETS!r} on the listing")
     return listing
 
 

@@ -70,11 +70,18 @@ def load_all(folder: Path) -> dict[str, source_pb2.Source]:
 
     Raises:
         SettingsError: The folder doesn't exist, which is an error rather than no Sources,
-            since applying no Sources disables them all; or a settings file is not valid.
+            since applying no Sources disables them all; a Source's folder has no settings
+            file, which would otherwise disable that Source; or a settings file is not valid.
     """
     if not folder.is_dir():
         raise SettingsError(f"{folder}: no such folder")
-    return {path.parent.name: load(path) for path in sorted(folder.glob(f"*/{SETTINGS_FILE}"))}
+    found = {}
+    for source_folder in sorted(path for path in folder.iterdir() if path.is_dir()):
+        path = source_folder / SETTINGS_FILE
+        if not path.is_file():
+            raise SettingsError(f"{source_folder}: no {SETTINGS_FILE}")
+        found[source_folder.name] = load(path)
+    return found
 
 
 def settings(source: source_pb2.Source) -> source_pb2.Source:

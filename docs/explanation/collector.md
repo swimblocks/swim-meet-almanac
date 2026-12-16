@@ -78,13 +78,14 @@ collector tries once more with the same key. If it still fails, there is no Refr
 so the Source's outcome is logged with the reason `CREATE`, and the run goes on to the next
 Source. The usual cause is a Source disabled while the run was under way.
 
-### Settings are applied at release, and a missing folder is an error
+### Settings are applied at release, and a missing folder or file is an error
 
 A Source's settings change only through a pull request, and take effect at the next
 release: the release publishes the image first, so a setting ships with any code it needs,
 then applies the settings. A Source whose folder is gone is applied as disabled, which keeps
 its Activities as last seen. Because of that, `apply-sources` refuses a settings folder that
-doesn't exist. Reading a mistyped path as "no Sources" would disable every Source.
+doesn't exist, and a Source's folder without its `source.yaml`. Reading a mistyped path as
+"no Sources" would disable every Source, and a renamed file would disable its Source.
 
 ### Connector folders are named in snake_case
 
@@ -100,6 +101,10 @@ Active (entries open, with a deadline) and Cancelled. The connector reports each
 Activity's reported state, and keeps the listing's own words too, so a status it doesn't
 know yet isn't lost. A cancelled listing cancels its Meet. Whether "Listed" means the meet
 is sanctioned isn't said anywhere on the listing, so the almanac doesn't assume it.
+
+A month with no meets says "No Meets Found". A listing with no meets that doesn't say so
+fails as `PARSE`: it is more likely a page cut short or a new layout, and its Snapshot would
+mark every meet gone.
 
 ## Not built yet
 

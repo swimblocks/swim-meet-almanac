@@ -54,6 +54,13 @@ def test_a_missing_settings_folder_is_an_error_not_no_sources(tmp_path):
         sources.load_all(tmp_path / "mistyped")
 
 
+def test_a_source_folder_without_its_settings_file_is_an_error(tmp_path):
+    write(tmp_path, "club")
+    (tmp_path / "club" / "source.yaml").rename(tmp_path / "club" / "source.yml")
+    with pytest.raises(sources.SettingsError, match="club: no source.yaml"):
+        sources.load_all(tmp_path)
+
+
 def test_an_empty_settings_folder_is_no_sources(tmp_path):
     assert sources.load_all(tmp_path) == {}
 

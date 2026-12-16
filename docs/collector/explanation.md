@@ -106,5 +106,7 @@ is sanctioned isn't said anywhere on the listing, so the almanac doesn't assume 
 These are in 0001 but not in the collector yet:
 
 - `almanac-collector validate`, which checks a Snapshot file against the API's definition,
-  and `almanac-collector capture`, which saves a page as a fixture.
-- A trace ID carried into every API call, so a run can be followed through the service.
+  and `almanac-collector capture`, which saves a page as a fixture
+  ([#20](https://github.com/swimblocks/swim-meet-almanac/issues/20)).
+- A trace ID carried into every API call, so a run can be followed through the service
+  ([#21](https://github.com/swimblocks/swim-meet-almanac/issues/21)).

@@ -27,14 +27,25 @@ export interface WeekendListProps {
 
 type BadgeLink = (badge: Badge) => { href: string; on: boolean } | undefined;
 
-function MeetRow({ meet, link }: { meet: Meet; link: BadgeLink }) {
+function MeetRow({
+  meet,
+  link,
+  continues = false,
+}: {
+  meet: Meet;
+  link: BadgeLink;
+  continues?: boolean;
+}) {
   const start = fromCivil(meet.start_date);
   return (
     <div className={meet.state === "CANCELLED" ? "meet-row cancelled" : "meet-row"}>
       <span className="dates">{start ? shortRange(start, fromCivil(meet.end_date)) : "—"}</span>
       <span>
         <Link href={`/meets/${meet.slug}`}>{meet.name}</Link>
-        <span className="sub">{summary(meet)}</span>
+        <span className="sub">
+          {continues && "Continues from an earlier weekend · "}
+          {summary(meet)}
+        </span>
       </span>
       <span>
         <Badges badges={badges(meet)} link={link} />
@@ -112,23 +123,25 @@ export function WeekendList(props: WeekendListProps) {
       )}
 
       {weekends.map((weekend) =>
-        filtered && weekend.meets.length === 0 ? null : (
+        filtered && weekend.meets.length + weekend.continuing.length === 0 ? null : (
           <section className="weekend" key={weekend.saturday.toISOString()}>
             <h2>
               {weekdayRange(weekend.first, weekend.last)}
               {weekend.past && <span className="note"> (past)</span>}
             </h2>
-            {weekend.meets.length === 0 ? (
+            {weekend.continuing.map((meet) => (
+              <MeetRow key={meet.path ?? meet.slug} meet={meet} link={link} continues />
+            ))}
+            {weekend.meets.map((meet) => (
+              <MeetRow key={meet.path ?? meet.slug} meet={meet} link={link} />
+            ))}
+            {weekend.meets.length + weekend.continuing.length === 0 && (
               <div className="empty">No meets known</div>
-            ) : (
-              weekend.meets.map((meet) => (
-                <MeetRow key={meet.path ?? meet.slug} meet={meet} link={link} />
-              ))
             )}
           </section>
         ),
       )}
-      {filtered && weekends.every((w) => w.meets.length === 0) && (
+      {filtered && weekends.every((w) => w.meets.length + w.continuing.length === 0) && (
         <p className="empty">No meets match.</p>
       )}
 

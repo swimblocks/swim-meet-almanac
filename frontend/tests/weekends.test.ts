@@ -40,4 +40,20 @@ describe("weekends", () => {
 
     expect(result.undated.map((m) => m.name)).toEqual(["Someday"]);
   });
+
+  it("also lists a meet under each later weekend it is still on", () => {
+    const long = {
+      name: "Long Course Trials",
+      start_date: { year: 2027, month: 7, day: 31 }, // a Saturday
+      end_date: { year: 2027, month: 8, day: 8 }, // the next Sunday
+    };
+    const result = weekends([long], season(2026), day(2026, 12, 4));
+    const first = result.weekends.find((w) => iso(w.saturday) === "2027-07-31")!;
+    const next = result.weekends.find((w) => iso(w.saturday) === "2027-08-07")!;
+    expect(first.meets.map((m) => m.name)).toEqual(["Long Course Trials"]);
+    expect(first.continuing).toEqual([]);
+    expect(next.meets).toEqual([]);
+    expect(next.continuing.map((m) => m.name)).toEqual(["Long Course Trials"]);
+    expect(iso(next.first)).toBe("2027-08-07"); // the heading isn't stretched back
+  });
 });

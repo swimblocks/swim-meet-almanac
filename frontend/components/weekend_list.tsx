@@ -22,6 +22,8 @@ export interface WeekendListProps {
   undated: Meet[];
   // Weekends before this one were left out; a link brings them back.
   earlierHidden: boolean;
+  // The earlier weekends were asked for; searching and filtering keep them.
+  past?: boolean;
   links: { earlier?: string; previousSeason: string; nextSeason: string };
 }
 
@@ -80,13 +82,14 @@ export function WeekendList(props: WeekendListProps) {
   );
   const link: BadgeLink = (badge) =>
     badge.toggle && {
-      href: toggleHref(season, choices, badge.toggle),
+      href: toggleHref(season, choices, badge.toggle, props.past ? { past: "1" } : {}),
       on: choices[badge.toggle.name] === badge.toggle.value,
     };
   return (
     <>
       <form className="toolbar" method="get" action="/" role="search">
         <input type="hidden" name="season" value={season.year} />
+        {props.past && <input type="hidden" name="past" value="1" />}
         <input
           type="search"
           name="q"

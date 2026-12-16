@@ -11,9 +11,12 @@ export function fakeApi(meets: Meet[]) {
     if (url.pathname !== "/v1/meets") return new Response("{}", { status: 404 });
     const filter = url.searchParams.get("filter") ?? "";
     const slug = /^slug == "([^"]+)"/.exec(filter)?.[1];
+    // Dated meets for a season's query, undated ones for the query that asks for them.
     const results = slug
       ? meets.filter((m) => m.slug === slug || m.previous_slugs?.includes(slug))
-      : meets;
+      : filter.startsWith("!(start_date")
+        ? meets.filter((m) => !m.start_date)
+        : meets.filter((m) => m.start_date);
     return Response.json({ results });
   };
   const api = createAlmanacClient({

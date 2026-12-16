@@ -1,5 +1,7 @@
+import { createAlmanacClient } from "@swimblocks/almanac-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expiry, loggingFetch, metadataIdToken } from "@/lib/api.ts";
+import { ApiError, listMeets } from "@/lib/meets.ts";
 
 const jwt = (exp: number) =>
   `h.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.s`;
@@ -33,5 +35,32 @@ describe("API call logs", () => {
     const line = JSON.parse(lines[0]);
     expect(line).toMatchObject({ event: "api_call", path: "/v1/meets", status: 200 });
     expect(lines[0]).not.toContain("secret");
+  });
+});
+
+describe("listing meets", () => {
+  const client = (pages: (n: number) => object) =>
+    createAlmanacClient({
+      baseUrl: "https://almanac.test",
+      idToken: () => "t",
+      endUser: "anonymous",
+      fetch: async (input, init) => {
+        const url = new URL(new Request(input, init).url);
+        const n = Number(url.searchParams.get("page_token") ?? 0);
+        return Response.json(pages(n));
+      },
+    });
+
+  it("follows every page, however small", async () => {
+    const api = client((n) => ({
+      results: [{ name: `m${n}` }],
+      next_page_token: n < 24 ? String(n + 1) : "",
+    }));
+    expect(await listMeets(api, "x")).toHaveLength(25);
+  });
+
+  it("fails rather than return part of a list that never ends", async () => {
+    const api = client((n) => ({ results: [], next_page_token: String(n + 1) }));
+    await expect(listMeets(api, "x")).rejects.toThrow(ApiError);
   });
 });

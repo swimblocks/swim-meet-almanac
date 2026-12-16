@@ -93,7 +93,7 @@ export function MeetView({ meet }: { meet: Meet }) {
       )}
 
       <h3>Clubs that say they&apos;re going</h3>
-      <p className="note">No club schedules we read list this meet yet.</p>
+      <p className="note">Club attendance information is not available yet.</p>
     </article>
   );
 }

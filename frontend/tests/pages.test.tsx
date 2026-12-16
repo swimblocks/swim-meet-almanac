@@ -1,6 +1,9 @@
 // The pages rendered against a fake API, for the prototypes' scenarios.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import ErrorPage from "@/app/error.tsx";
+import NotFound from "@/app/not-found.tsx";
+import { issueUrl } from "@/components/feedback_link.tsx";
 import { MeetView } from "@/components/meet_view.tsx";
 import { WeekendList } from "@/components/weekend_list.tsx";
 import { meetPage, weekendPage } from "@/lib/pages.ts";
@@ -96,5 +99,33 @@ describe("the meet page", () => {
     expect(html).toContain("Gatineau, QC");
     expect(html).toContain("don&#x27;t track sources outside Ontario");
     expect(html).not.toContain("Meet package");
+  });
+
+  it("says when the host isn't known", () => {
+    const html = renderToStaticMarkup(<MeetView meet={EARLY} />);
+    expect(html).toContain("<dt>Host</dt><dd>Not known yet</dd>");
+  });
+});
+
+describe("the not-found and error pages", () => {
+  it("shows the empty lane, a search and a way to report it", () => {
+    const html = renderToStaticMarkup(<NotFound />);
+    expect(html).toContain("That lane&#x27;s empty");
+    expect(html).toContain('name="q"');
+    expect(html).toContain("https://github.com/swimblocks/swim-meet-almanac/issues/new?");
+  });
+
+  it("shows the recall rope, a retry and a way to report it", () => {
+    const html = renderToStaticMarkup(<ErrorPage error={new Error("x")} reset={() => {}} />);
+    expect(html).toContain("Uh-oh, drop the recall rope!");
+    expect(html).toContain("Try again");
+    expect(html).toContain("issues/new?");
+  });
+
+  it("reports the page's path and time, never its query", () => {
+    const url = new URL(issueUrl("Page not found", "/meets/x", "2026-12-16T04:00:00.000Z"));
+    expect(url.searchParams.get("title")).toBe("Page not found");
+    expect(url.searchParams.get("body")).toContain("Page: `/meets/x`");
+    expect(url.searchParams.get("body")).toContain("Time: 2026-12-16T04:00:00.000Z");
   });
 });

@@ -31,12 +31,8 @@ export function MeetView({ meet }: { meet: Meet }) {
       <dl className="kv">
         <dt>Dates</dt>
         <dd>{start ? longRange(start, fromCivil(meet.end_date)) : "Not known yet"}</dd>
-        {meet.host_name && (
-          <>
-            <dt>Host</dt>
-            <dd>{meet.host_name}</dd>
-          </>
-        )}
+        <dt>Host</dt>
+        <dd>{meet.host_name || "Not known yet"}</dd>
         {pool && (
           <>
             <dt>Pool</dt>

@@ -8,7 +8,7 @@ export function SiteHeader({ season }: { season?: Season }) {
         Swim Meet Almanac {season && <small>{season.label} season</small>}
       </Link>
       <nav aria-label="Site">
-        <Link href="/">Weekends</Link>
+        <Link href="/">Meets</Link>
       </nav>
     </header>
   );

@@ -112,7 +112,7 @@ describe("the meet page", () => {
   it("shows the bare-bones page for a meet out of province", async () => {
     const html = renderToStaticMarkup(<MeetView meet={GLACIERS} />);
     expect(html).toContain("Gatineau, QC");
-    expect(html).toContain("don&#x27;t track sources outside Ontario");
+    expect(html).toContain("track this meet&#x27;s own sources");
     expect(html).not.toContain("Meet package");
   });
 

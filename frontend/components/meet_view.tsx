@@ -82,9 +82,8 @@ export function MeetView({ meet, now = new Date() }: { meet: Meet; now?: Date })
 
       {outOfScope ? (
         <p className="note">
-          We only know about this meet from the schedules of clubs that plan to attend. We
-          don&apos;t track sources outside Ontario, so this page shows only what those schedules
-          say.
+          We don&apos;t track this meet&apos;s own sources. Everything on this page comes from the
+          schedules of clubs that plan to attend.
         </p>
       ) : (
         <>

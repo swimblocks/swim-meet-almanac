@@ -7,7 +7,8 @@ import { slugFilter, type Toggle } from "./filters.ts";
 type Api = Client<paths>;
 
 const PAGE_SIZE = 1000;
-const MAX_PAGES = 10; // a season has a few hundred meets
+// A season has a few hundred meets; this only stops a server that never ends the list.
+const MAX_PAGES = 100;
 
 export class ApiError extends Error {}
 
@@ -15,7 +16,8 @@ export class ApiError extends Error {}
 export async function listMeets(api: Api, filter: string): Promise<Meet[]> {
   const meets: Meet[] = [];
   let page_token: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; ; page++) {
+    if (page === MAX_PAGES) throw new ApiError(`ListMeets gave more than ${MAX_PAGES} pages`);
     const { data, response } = await api.GET("/v1/meets", {
       params: { query: { filter, max_page_size: PAGE_SIZE, page_token } },
     });

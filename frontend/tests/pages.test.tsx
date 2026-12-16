@@ -62,6 +62,26 @@ describe("the weekend list", () => {
     );
   });
 
+  it("asks for the meets with no dates too, with the same choices", async () => {
+    const { api, requests } = fakeApi([MURRAY_DRUDGE, { name: "Someday", slug: "someday" }]);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { course: "LCM" }, NOW)} />,
+    );
+    const filters = requests.map((r) => new URL(r.url).searchParams.get("filter"));
+    expect(filters).toContain('!(start_date >= "0001-01-01") && course == "LCM"');
+    expect(html).toContain("Dates not known yet");
+    expect(html).toContain("Someday");
+  });
+
+  it("keeps the earlier weekends when searching or filtering from them", async () => {
+    const { api } = fakeApi(MEETS);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { past: "1" }, NOW)} />,
+    );
+    expect(html).toContain('<input type="hidden" name="past" value="1"/>');
+    expect(html).toContain("status=LISTED&amp;past=1");
+  });
+
   it("hides empty weekends while searching", async () => {
     const { api } = fakeApi([HICKEN]);
     const html = renderToStaticMarkup(

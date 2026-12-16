@@ -54,10 +54,22 @@ export function quote(text: string): string {
 }
 
 export function meetFilter(season: Season, choices: Choices): string {
-  const terms = [
+  return [
     `start_date >= ${quote(iso(season.start))}`,
     `start_date <= ${quote(iso(season.end))}`,
-  ];
+    ...choiceTerms(choices),
+  ].join(" && ");
+}
+
+// The meets with no start date that match the choices. A Meet without the date matches no
+// comparison (AEP-160 subset in ListMeetsRequest), so `!(start_date >= …)` is true only for
+// them.
+export function undatedFilter(choices: Choices): string {
+  return [`!(start_date >= "0001-01-01")`, ...choiceTerms(choices)].join(" && ");
+}
+
+function choiceTerms(choices: Choices): string[] {
+  const terms: string[] = [];
   if (choices.q) {
     const q = quote(choices.q);
     terms.push(
@@ -68,7 +80,7 @@ export function meetFilter(season: Season, choices: Choices): string {
   if (choices.status) terms.push(`state == ${quote(choices.status)}`);
   if (choices.province) terms.push(`province == ${quote(choices.province)}`);
   if (choices.scope) terms.push(`scope == ${quote(choices.scope)}`);
-  return terms.join(" && ");
+  return terms;
 }
 
 export function slugFilter(slug: string): string {
@@ -92,7 +104,12 @@ export interface Toggle {
 }
 
 // The list with `toggle` turned on, or off when it already is.
-export function toggleHref(season: Season, choices: Choices, toggle: Toggle): string {
+export function toggleHref(
+  season: Season,
+  choices: Choices,
+  toggle: Toggle,
+  extra: Record<string, string> = {},
+): string {
   const on = choices[toggle.name] === toggle.value;
-  return listHref(season, { ...choices, [toggle.name]: on ? undefined : toggle.value });
+  return listHref(season, { ...choices, [toggle.name]: on ? undefined : toggle.value }, extra);
 }

@@ -46,8 +46,18 @@ class _Failed(Exception):
 
 @dataclass
 class Outcome:
-    """How one Source's run went. `reason` is a Refresh.Failure.Reason's name, or `CREATE`
-    when the Refresh could not be created."""
+    """How one Source's run went.
+
+    Attributes:
+        source: The Source's path, `sources/{source}`.
+        refresh: The Refresh's path; empty when it could not be created.
+        succeeded: Whether the Refresh was written and applied.
+        reason: Why it failed: a `Refresh.Failure.Reason`'s name, or `CREATE` when the
+            Refresh could not be created. Empty on success.
+        detail: What went wrong, for people.
+        counts: What the run did.
+        operation: The apply Operation's path, on success.
+    """
 
     source: str
     refresh: str = ""
@@ -59,10 +69,16 @@ class Outcome:
 
 
 class Collector:
-    """Runs Sources against the API through `stub`.
+    """Runs Sources against the API.
 
-    `connectors` are the installed connector classes by name; `new_fetcher` makes a new
-    `RecordingFetcher` for each run.
+    Args:
+        stub: The API's `AlmanacServiceStub`.
+        connectors: The installed connector classes, by name.
+        new_fetcher: Makes a new `RecordingFetcher` for each run.
+        clock: The current time; for tests.
+        time_limit: How long one connector's run may take.
+        new_key: Makes each CreateRefresh's idempotency key; for tests.
+        rpc_timeout: The deadline of each call to the API.
     """
 
     def __init__(
@@ -91,6 +107,11 @@ class Collector:
     # Deciding what is due.
 
     def sources(self) -> Iterator[source_pb2.Source]:
+        """Lists every Source in the API, page by page.
+
+        Yields:
+            Each Source.
+        """
         token = ""
         while True:
             page = self._call("ListSources", service_pb2.ListSourcesRequest(page_token=token))
@@ -106,8 +127,16 @@ class Collector:
         return refresh.start_time.ToDatetime(tzinfo=UTC)
 
     def is_due(self, source: source_pb2.Source) -> bool:
-        """A pull Source whose last success is older than its interval, and whose last
-        Refresh started more than an hour ago."""
+        """Decides whether a Source is due to run.
+
+        Args:
+            source: The Source, as the API has it.
+
+        Returns:
+            True for a pull Source whose last success is older than its refresh interval
+            (a day by default), or that has never succeeded, and whose last Refresh started
+            more than an hour ago.
+        """
         if source.mode != source_pb2.Source.PULL:
             return False
         now = self._clock()
@@ -127,7 +156,14 @@ class Collector:
     # Cleaning up.
 
     def fail_abandoned(self) -> int:
-        """Fail every Refresh still RUNNING past the time limit: its run died."""
+        """Fails every Refresh left RUNNING by a run that died.
+
+        A Refresh counts as abandoned once it has been RUNNING for longer than the time
+        limit and `ABANDON_GRACE`, so a live run's Refresh is never failed.
+
+        Returns:
+            How many Refreshes it failed.
+        """
         cutoff = self._clock() - self._time_limit - ABANDON_GRACE
         failed, token = 0, ""
         while True:
@@ -148,7 +184,11 @@ class Collector:
     # Running.
 
     def run_due(self) -> list[Outcome]:
-        """Run every Source that is due."""
+        """Fails abandoned Refreshes, then runs every Source that is due, one at a time.
+
+        Returns:
+            Each due Source's outcome, in the order they ran.
+        """
         started = self._clock()
         abandoned = self.fail_abandoned()
         due = [source for source in self.sources() if self.is_due(source)]
@@ -164,12 +204,32 @@ class Collector:
         return outcomes
 
     def run_one(self, source_id: str) -> Outcome:
-        """Run one Source now, due or not."""
+        """Runs one Source now, due or not.
+
+        Args:
+            source_id: The Source's ID, such as `swimming-ca-ontario`.
+
+        Returns:
+            How the run went.
+
+        Raises:
+            grpc.RpcError: The Source could not be read from the API.
+        """
         source = self._call("GetSource", service_pb2.GetSourceRequest(path=f"sources/{source_id}"))
         return self.run_source(source)
 
     def run_source(self, source: source_pb2.Source) -> Outcome:
-        """One Refresh of `source`: create it, collect, then apply it or fail it."""
+        """Runs one Refresh of a Source: creates it, collects, then applies it or fails it.
+
+        Every failure is reported on the Refresh, or in the outcome when the Refresh could
+        not be created, so one Source's failure never stops the run.
+
+        Args:
+            source: The Source, as the API has it.
+
+        Returns:
+            How the run went.
+        """
         started = self._clock()
         outcome = Outcome(source=source.path)
         try:
@@ -281,7 +341,7 @@ class Collector:
 
 
 def today() -> date:
-    """The date at home, which connectors use to read dates with no year."""
+    """Returns the date at home, which connectors use to read dates with no year."""
     return datetime.now(HOME).date()
 
 
@@ -291,10 +351,24 @@ def run_with_limit(
     *,
     on_timeout: Callable[[], None] = lambda: None,
 ) -> Snapshot:
-    """Run `collect` in a thread for at most `limit`, so one slow Source can't hold up the
-    rest. A run past its limit is abandoned: `on_timeout` is called, to stop its fetcher so
-    that it fetches nothing more, and the thread ends at its next fetch or with the
-    process."""
+    """Runs a connector in a thread with a time limit, so one slow Source can't hold up the
+    rest.
+
+    A run past its limit is abandoned: `on_timeout` is called, and the thread ends at its
+    next fetch, once its fetcher is stopped, or with the process.
+
+    Args:
+        collect: Runs the connector.
+        limit: How long it may take.
+        on_timeout: Called when the run is abandoned, to stop its fetcher.
+
+    Returns:
+        The Snapshot the connector returned.
+
+    Raises:
+        _Failed: The run failed, with the Refresh's failure reason: TIMEOUT past the limit,
+            FETCH or PARSE for the connector's own errors, CRASH for any other exception.
+    """
     result: list[Snapshot] = []
     error: list[BaseException] = []
 

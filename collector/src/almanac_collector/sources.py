@@ -40,7 +40,17 @@ class SettingsError(Exception):
 
 
 def load(path: Path) -> source_pb2.Source:
-    """The Source a settings file describes."""
+    """Reads a settings file.
+
+    Args:
+        path: The `source.yaml` file.
+
+    Returns:
+        The Source it describes.
+
+    Raises:
+        SettingsError: The file isn't YAML, or isn't a Source in the API's JSON form.
+    """
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         return json_format.ParseDict(data or {}, source_pb2.Source())
@@ -49,16 +59,33 @@ def load(path: Path) -> source_pb2.Source:
 
 
 def load_all(folder: Path) -> dict[str, source_pb2.Source]:
-    """Every Source in `folder`, by ID: the name of the folder holding its settings. A
-    missing folder is an error, not an empty one, since applying no Sources disables them
-    all."""
+    """Reads every Source's settings in a folder.
+
+    Args:
+        folder: The settings folder, holding `<id>/source.yaml` for each Source.
+
+    Returns:
+        Every Source, by ID: the name of the folder holding its settings. An empty folder
+        gives none.
+
+    Raises:
+        SettingsError: The folder doesn't exist, which is an error rather than no Sources,
+            since applying no Sources disables them all; or a settings file is not valid.
+    """
     if not folder.is_dir():
         raise SettingsError(f"{folder}: no such folder")
     return {path.parent.name: load(path) for path in sorted(folder.glob(f"*/{SETTINGS_FILE}"))}
 
 
 def settings(source: source_pb2.Source) -> source_pb2.Source:
-    """`source` without the fields the service sets."""
+    """Takes a Source's settings, for comparing or applying.
+
+    Args:
+        source: A Source, from a settings file or the API.
+
+    Returns:
+        A copy without the fields the service sets.
+    """
     copy = source_pb2.Source()
     copy.CopyFrom(source)
     for name in OUTPUT_ONLY:
@@ -68,7 +95,13 @@ def settings(source: source_pb2.Source) -> source_pb2.Source:
 
 @dataclass
 class Applied:
-    """What `apply` did, by Source ID."""
+    """What `apply` did, by Source ID.
+
+    Attributes:
+        changed: Sources applied because they were new or their settings changed.
+        unchanged: Sources whose settings already matched.
+        disabled: Sources whose folder is gone, applied as disabled.
+    """
 
     changed: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
@@ -90,7 +123,21 @@ def _existing(stub) -> dict[str, source_pb2.Source]:
 
 
 def apply(stub, wanted: dict[str, source_pb2.Source]) -> Applied:
-    """Make the API's Sources match `wanted`."""
+    """Makes the API's Sources match their settings files.
+
+    Each wanted Source is applied unless the API already has its settings, and each Source
+    the API has that isn't wanted is applied as disabled.
+
+    Args:
+        stub: The API's `AlmanacServiceStub`.
+        wanted: Every Source's settings, by ID, as `load_all` reads them.
+
+    Returns:
+        What it did.
+
+    Raises:
+        grpc.RpcError: A call to the API failed; it is logged first.
+    """
     existing = _existing(stub)
     applied = Applied()
     for source_id, source in wanted.items():

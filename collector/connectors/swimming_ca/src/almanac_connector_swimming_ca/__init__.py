@@ -58,18 +58,37 @@ STATES = {
 
 
 def listing_url(province: str, month: str = "") -> str:
-    """The listing for `province` (swimming.ca's ID for it) and `month` (`YYYY-MM-01`, or
-    empty for the coming months)."""
+    """Builds the URL of a province's listing.
+
+    Args:
+        province: swimming.ca's ID for the province's listing, such as `63456` for Ontario.
+        month: The month to list, `YYYY-MM-01`; empty for the coming months.
+
+    Returns:
+        The listing's URL.
+    """
     return f"{LISTING_URL}?{urlencode({'province': province, 'month': month})}"
 
 
 class SwimmingCa:
-    """Connector options: `province`, swimming.ca's ID for the province's listing (Ontario
-    is `63456`), and `provinceCode`, its ISO 3166-2 code, such as `CA-ON`."""
+    """Reads a province's listing of upcoming meets on swimming.ca.
+
+    The Source's connector options are `province`, swimming.ca's ID for the province's
+    listing (Ontario is `63456`), and `provinceCode`, its ISO 3166-2 code, such as `CA-ON`,
+    given to every Activity.
+    """
 
     name: ClassVar[str] = "swimming-ca"
 
     def collect(self, source: source_pb2.Source, fetch: Fetcher, today: date) -> Snapshot:
+        """Reads the listing, then each month its month selector offers that the first page
+        shows no heading for; see `Connector.collect`.
+
+        Raises:
+            FetchFailed: A listing page could not be fetched.
+            ParseError: The options name no province, a page isn't a listing or has no
+                month selector, or a row can't be read.
+        """
         options = source.connector_options
         province = str(options["province"]) if "province" in options else ""
         if not province:
@@ -109,16 +128,33 @@ def _add(activities: dict, found: list[activity_pb2.ActivityData]) -> None:
 
 
 class Listing:
-    """What one listing page shows."""
+    """What one listing page shows.
+
+    Attributes:
+        activities: The meets, in the page's order.
+        months: The month selector's values, `YYYY-MM-01`.
+        headings: The months the page shows, `YYYY-MM`.
+    """
 
     def __init__(self) -> None:
         self.activities: list[activity_pb2.ActivityData] = []
-        self.months: list[str] = []  # the month selector's values, `YYYY-MM-01`
-        self.headings: set[str] = set()  # the months the page shows, `YYYY-MM`
+        self.months: list[str] = []
+        self.headings: set[str] = set()
 
 
 def parse_listing(html: bytes | str, province_code: str = "") -> Listing:
-    """The meets on one listing page. Raises ParseError when the page isn't a listing."""
+    """Reads one listing page.
+
+    Args:
+        html: The page.
+        province_code: The ISO 3166-2 code given to every Activity, such as `CA-ON`.
+
+    Returns:
+        The page's meets, month selector and month headings.
+
+    Raises:
+        ParseError: The page isn't a listing, or a heading or row can't be read.
+    """
     soup = BeautifulSoup(html, "lxml")
     table = _listing_table(soup)
     listing = Listing()

@@ -19,7 +19,7 @@ members = [
 dev = [
     { name = "almanac-api", editable = "api/python" },
     { name = "almanac-collector", editable = "collector" },
-    { name = "almanac-connector-swimming-ca", editable = "collector/connectors/swimming-ca" },
+    { name = "almanac-connector-swimming-ca", editable = "collector/connectors/swimming_ca" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.4" },
 ]
@@ -69,7 +69,7 @@ requires-dist = [
 [[package]]
 name = "almanac-connector-swimming-ca"
 version = "0.1.0"
-source = { editable = "collector/connectors/swimming-ca" }
+source = { editable = "collector/connectors/swimming_ca" }
 dependencies = [
     { name = "almanac-collector" },
     { name = "beautifulsoup4" },

@@ -2,13 +2,14 @@
 
 The collector reads each Source through its connector and sends what it finds to the almanac
 service as a Refresh's Snapshot. [The collector](../docs/design/0001-initial-design.md#the-collector)
-in 0001 describes it, and [How the collector is laid out](../docs/design/0001-initial-design.md#how-the-collector-is-laid-out)
-where its parts go.
+in 0001 is the design it started from, and [How the collector is laid out](../docs/design/0001-initial-design.md#how-the-collector-is-laid-out)
+where its parts go. How it works as built, and how to run and extend it, is in
+[`docs/collector/`](../docs/collector/README.md).
 
 | Folder | What it holds |
 |---|---|
 | `src/almanac_collector/` | The collector, and the library connectors build on (`connector.py`: `Connector`, `Fetcher`, `Page`, `Snapshot`) |
-| `connectors/<name>/` | One package per connector, found through the `almanac.connectors` entry point: [`swimming-ca`](connectors/swimming-ca/README.md) |
+| `connectors/<name>/` | One package per connector, its folder named after the connector in snake_case, found through the `almanac.connectors` entry point: [`swimming-ca`](connectors/swimming_ca/README.md) |
 | `sources/<id>/` | One folder per Source: `source.yaml`, its settings, and a README: [`swimming-ca-ontario`](sources/swimming-ca-ontario/README.md) |
 
 Every page is read through the SwimBlocks
@@ -27,9 +28,8 @@ robots.txt, politeness, caching and retries.
 
 Each run of a Source creates a Refresh, runs the connector in a thread with a 15-minute
 limit, then writes the Snapshot and applies the Refresh, or fails it with the reason
-(`FETCH`, `PARSE`, `TIMEOUT`, `CRASH`, or `APPLY` when the API refused the Snapshot). Logs
-are JSON, one object per line on standard output: `run_started`, one `refresh` line per
-Source, and `run_finished`.
+([the reference](../docs/collector/reference.md#refresh-failure-reasons) lists them). Logs are JSON, one
+object per line on standard output.
 
 ## Configuration
 
@@ -40,6 +40,7 @@ Source, and `run_finished`.
 | `ALMANAC_ID_TOKEN` | An OpenID Connect ID token to send as it is, from any issuer the API trusts. When not set, Google Application Default Credentials make one for the audience |
 | `FETCH_SERVICE_URL` | The fetch service; its calls carry a Google ID token from Application Default Credentials |
 | `ALMANAC_SOURCES_DIR` | The Source settings folder; `collector/sources/` in a checkout, set in the image |
+| `ALMANAC_COLLECTOR_REVISION` | The commit the image was built from, set in the image from its `REVISION` build argument. When set, each command starts by logging `collector_started` with it, so the logs show which commit ran |
 
 `run --dry-run` needs only `FETCH_SERVICE_URL`.
 
@@ -64,26 +65,7 @@ docker build -f collector/Dockerfile -t almanac-collector .
 It holds every connector and the Source settings, and runs `almanac-collector run` unless
 given another command.
 
-## Releasing
+## Running and releasing it
 
-[`release.yml`](../.github/workflows/release.yml) runs when a release is published: it
-builds and pushes the images, then runs `apply-sources` against the API. It needs these
-repository secrets, all but `ALMANAC_API_AUDIENCE`; without them it does nothing.
-
-| Secret | What it is |
-|---|---|
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | The Workload Identity Federation provider GitHub Actions signs in through |
-| `GCP_RELEASE_SERVICE_ACCOUNT` | The service account the release acts as: it may push the images, and the API grants it `ListSources` and `ApplySource` |
-| `COLLECTOR_IMAGE` | Where the collector's image goes, `<registry host>/<path>/almanac-collector`, without a tag |
-| `FRONTEND_IMAGE` | Where the website's image goes, likewise ([frontend/README.md](../frontend/README.md)) |
-| `ALMANAC_API_URL`, `ALMANAC_API_AUDIENCE` | As above |
-
-Each image is tagged with the release's tag and its commit.
-
-## Running it on a schedule
-
-The deployment runs the image hourly as a job, with `run` as its command and the variables
-above. Ours is a Cloud Run job started by Cloud Scheduler, defined with the service, outside
-this repo. The job's identity must be a caller of the fetch service, and the API must grant
-it `ListSources`, `GetSource`, `ListRefreshes`, `GetRefresh`, `CreateRefresh`,
-`UpdateSnapshot`, `ApplyRefresh` and `FailRefresh`.
+How the hourly job and the release workflow run, what they need, and what to do when a
+Source fails: [`docs/collector/`](../docs/collector/README.md).

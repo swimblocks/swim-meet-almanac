@@ -47,32 +47,72 @@ class Fetcher(Protocol):
     """How a connector reads the web: the fetch service, saved fixtures, or direct capture."""
 
     def get(self, url: str, *, max_age: timedelta | None = None) -> Page:
-        """The page at url. A cached copy up to max_age old will do; by default, the fetch
-        service's own."""
+        """Fetches a page.
+
+        Args:
+            url: The page's URL.
+            max_age: How old a cached copy may be; by default, the fetch service's own limit.
+
+        Returns:
+            The page, whatever the site answered, 404 included.
+
+        Raises:
+            FetchFailed: Nothing usable came back: robots.txt disallows the page, the site is
+                unreachable, or the fetch service gave up.
+        """
         ...
 
 
 @dataclass(frozen=True)
 class Snapshot:
-    """What the collector writes as the Refresh's Snapshot."""
+    """What the collector writes as the Refresh's Snapshot.
+
+    Attributes:
+        activities: Every Activity the Source shows now.
+        pages: Every page read, so the Snapshot records their revisions.
+    """
 
     activities: list[activity_pb2.ActivityData]
-    pages: list[Page] = field(default_factory=list)  # every page read, with its revision
+    pages: list[Page] = field(default_factory=list)
 
 
 class Connector(Protocol):
-    """Reads one kind of site and reports every Activity a Source on it announces."""
+    """Reads one kind of site and reports every Activity a Source on it announces.
 
-    name: ClassVar[str]  # what a Source's `connector` setting names
+    Attributes:
+        name: What a Source's `connector` setting names, such as `swimming-ca`.
+    """
+
+    name: ClassVar[str]
 
     def collect(self, source: source_pb2.Source, fetch: Fetcher, today: date) -> Snapshot:
-        """Return everything the Source shows now, or raise to fail the Refresh."""
+        """Reads everything the Source shows now.
+
+        Args:
+            source: The API's Source, with its settings and `connector_options`.
+            fetch: The only way the connector reads the web.
+            today: The date at home, for reading dates written without a year.
+
+        Returns:
+            The Source's complete current view: every Activity, not what changed.
+
+        Raises:
+            FetchFailed: A page it needs could not be fetched.
+            ParseError: A page doesn't read as the connector expects. A connector raises
+                rather than returning less, since a partial view would mark Activities gone.
+        """
         ...
 
 
 class RecordingFetcher:
-    """Wraps a fetch service client as a `Fetcher`, keeping every page it returned and
-    counting the fetches that failed. Once stopped, every fetch fails."""
+    """A `Fetcher` on a fetch service client that records what it fetched.
+
+    Once stopped, every fetch fails.
+
+    Attributes:
+        pages: Every page it returned, in order.
+        failed: How many fetches failed.
+    """
 
     def __init__(self, client) -> None:
         self._client = client
@@ -85,6 +125,11 @@ class RecordingFetcher:
         self._stopped = True
 
     def get(self, url: str, *, max_age: timedelta | None = None) -> Page:
+        """Fetches a page through the client and records it; see `Fetcher.get`.
+
+        Raises:
+            FetchFailed: The fetch failed, or the fetcher is stopped.
+        """
         if self._stopped:
             raise FetchError(f"fetching {url}: the run is past its time limit")
         seconds = None if max_age is None else int(max_age.total_seconds())
@@ -98,5 +143,9 @@ class RecordingFetcher:
 
 
 def find_connectors() -> dict[str, type]:
-    """Every installed connector, by name, from the `almanac.connectors` entry points."""
+    """Finds every installed connector by its `almanac.connectors` entry point.
+
+    Returns:
+        The connector classes, by name.
+    """
     return {point.name: point.load() for point in entry_points(group=ENTRY_POINT_GROUP)}

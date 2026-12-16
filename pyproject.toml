@@ -20,7 +20,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["api/python/tests", "collector/tests", "collector/connectors/swimming-ca/tests"]
+testpaths = ["api/python/tests", "collector/tests", "collector/connectors/swimming_ca/tests"]
 
 [tool.ruff]
 line-length = 100

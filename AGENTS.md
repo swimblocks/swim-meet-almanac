@@ -21,6 +21,10 @@ Read the Swimblocks organization standards before making changes:
   [README](docs/design/README.md). [0001](docs/design/0001-initial-design.md) is the
   design; its [implementation plan](docs/design/0001-initial-design.md#implementation-plan)
   lists the v1 work items.
+- `docs/<part>/` holds how each part works as built, as a tutorial, how-to guides, a
+  reference and an explanation; keep it current with the code
+  ([CONTRIBUTING.md](CONTRIBUTING.md#design-docs)). [`docs/collector/`](docs/collector/README.md)
+  is the first.
 - [`prototypes/README.md`](prototypes/README.md) says what each page of the site shows.
 
 ## Repository rules

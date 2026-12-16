@@ -37,7 +37,18 @@ class ConfigError(Exception):
 
 
 def grpc_target(url: str) -> tuple[str, bool]:
-    """The gRPC target, `host:port`, for an API URL, and whether to use TLS."""
+    """Finds the gRPC target for an API URL.
+
+    Args:
+        url: The API's URL, `https://host[:port]` or `http://host:port`.
+
+    Returns:
+        A `(target, secure)` pair: the target, `host:port`, with port 443 or 80 when the URL
+        names none, and whether to use TLS.
+
+    Raises:
+        ConfigError: The URL is not an http or https URL with a host.
+    """
     parts = urlsplit(url)
     if parts.scheme not in ("https", "http") or not parts.hostname:
         raise ConfigError(f"{API_URL_ENV} must be an http or https URL")
@@ -47,8 +58,16 @@ def grpc_target(url: str) -> tuple[str, bool]:
 
 
 def google_id_token(audience: str) -> Callable[[], str]:
-    """ID tokens for `audience` from Google Application Default Credentials, refreshed
-    before they expire."""
+    """Makes ID tokens from Google Application Default Credentials.
+
+    Args:
+        audience: The audience the tokens are for. A person's own login (`gcloud auth
+            application-default login`) can't choose one, so its tokens carry gcloud's.
+
+    Returns:
+        A function returning a current ID token, refreshed before it expires. It is safe to
+        call from several threads.
+    """
     import google.auth
     import google.auth.transport.requests
     import google.oauth2.credentials
@@ -79,14 +98,30 @@ def google_id_token(audience: str) -> Callable[[], str]:
 
 
 def id_token_from_environment(audience: str) -> Callable[[], str]:
-    """`ALMANAC_ID_TOKEN` when set, otherwise Google Application Default Credentials."""
+    """Chooses where the collector's ID tokens come from.
+
+    Args:
+        audience: The audience Application Default Credentials' tokens are for.
+
+    Returns:
+        A function returning a current ID token: `ALMANAC_ID_TOKEN` as it is when set,
+        otherwise one from Google Application Default Credentials.
+    """
     if token := os.environ.get(ID_TOKEN_ENV):
         return lambda: token
     return google_id_token(audience)
 
 
 def connect_from_environment() -> tuple[grpc.Channel, AlmanacServiceStub]:
-    """A channel and stub for the API that the environment names."""
+    """Connects to the API that the environment names (see the module docstring).
+
+    Returns:
+        A `(channel, stub)` pair: the channel, to close when done, and an
+        `AlmanacServiceStub` on it.
+
+    Raises:
+        ConfigError: `ALMANAC_API_URL` is not set, or is not an http or https URL.
+    """
     url = os.environ.get(API_URL_ENV)
     if not url:
         raise ConfigError(f"{API_URL_ENV} is not set")

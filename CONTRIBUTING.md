@@ -36,11 +36,13 @@ Design records live in [`docs/design/`](docs/design/), indexed in its
 design and holds the v1 implementation plan. A new design decision gets a new record rather
 than an edit to an old one.
 
-A design record is a point in time. How each part works as built lives in `docs/<part>/`, kept
-current in the same pull request as the code, in the four kinds of
-[Diátaxis](https://diataxis.fr/): a tutorial, how-to guides, a reference, and an explanation
-that also records the decisions made while building it. [`docs/collector/`](docs/collector/README.md)
-is the first.
+A design record is a point in time. How the almanac works as built lives in the rest of
+`docs/`, kept current in the same pull request as the code and sorted by the kinds of
+[Diátaxis](https://diataxis.fr/): `tutorials/`, `how-to/` (with `how-to/contributor/` for
+changing the almanac itself), `playbooks/` for the operator's procedures, `reference/` and
+`explanation/`, where each part's page also records the decisions made while building it.
+Add a part's pages under each kind, named for the part, and list them in
+[`docs/README.md`](docs/README.md).
 
 ## Set up
 

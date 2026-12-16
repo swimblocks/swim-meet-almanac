@@ -48,7 +48,7 @@ docker build -f frontend/Dockerfile -t almanac-frontend .   # from the repositor
 ```
 
 Next.js's standalone server on distroless Node, serving on port 8080. The release workflow
-publishes it to `FRONTEND_IMAGE` ([the release workflow](../docs/collector/reference.md#the-release-workflow)).
+publishes it to `FRONTEND_IMAGE` ([the release workflow](../docs/reference/release-workflow.md)).
 
 ## Deploying
 

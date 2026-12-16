@@ -4,7 +4,9 @@ The collector reads each Source through its connector and sends what it finds to
 service as a Refresh's Snapshot. [The collector](../docs/design/0001-initial-design.md#the-collector)
 in 0001 is the design it started from, and [How the collector is laid out](../docs/design/0001-initial-design.md#how-the-collector-is-laid-out)
 where its parts go. How it works as built, and how to run and extend it, is in
-[`docs/collector/`](../docs/collector/README.md).
+[`docs/`](../docs/README.md): start with the
+[explanation](../docs/explanation/collector.md) or the
+[tutorial](../docs/tutorials/write-a-connector.md).
 
 | Folder | What it holds |
 |---|---|
@@ -28,7 +30,7 @@ robots.txt, politeness, caching and retries.
 
 Each run of a Source creates a Refresh, runs the connector in a thread with a 15-minute
 limit, then writes the Snapshot and applies the Refresh, or fails it with the reason
-([the reference](../docs/collector/reference.md#refresh-failure-reasons) lists them). Logs are JSON, one
+([the reference](../docs/reference/collector.md#refresh-failure-reasons) lists them). Logs are JSON, one
 object per line on standard output.
 
 ## Configuration
@@ -68,4 +70,5 @@ given another command.
 ## Running and releasing it
 
 How the hourly job and the release workflow run, what they need, and what to do when a
-Source fails: [`docs/collector/`](../docs/collector/README.md).
+Source fails: the [playbooks](../docs/README.md#playbooks) and
+[how-to guides](../docs/README.md#how-to-guides).

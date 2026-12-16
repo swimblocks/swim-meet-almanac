@@ -23,7 +23,6 @@ body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-ser
 a { color: var(--accent); }
 .app-header { display: flex; gap: 16px; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .app-header .brand { font-weight: 700; font-size: 18px; text-decoration: none; color: var(--fg); }
-.app-header small { color: var(--muted); font-weight: 400; }
 .app-header nav a { margin-right: 12px; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
 .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 4px; white-space: nowrap; }

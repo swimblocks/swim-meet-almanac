@@ -56,7 +56,7 @@ h3 { font-size: 15px; margin: 20px 0 6px; border-bottom: 1px solid var(--line); 
 .oops .drawing { display: block; width: min(320px, 100%); height: auto; margin: 24px auto 8px; color: var(--muted); }
 .oops .toolbar { justify-content: center; max-width: 480px; margin: 8px auto; }
 .oops button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; font: inherit; color: inherit; background: var(--bg); cursor: pointer; }
-.season-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
+.season-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 4px; padding: 6px 0; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); }
 .season-bar h1 { margin: 0; }
 a.badge { text-decoration: none; }
 a.badge:hover, a.badge:focus-visible { outline: 1px solid currentColor; }

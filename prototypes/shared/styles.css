@@ -45,5 +45,5 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 6p
   .meet-row { grid-template-columns: 1fr; }
   .kv { grid-template-columns: 1fr; }
 }
-.season-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
+.season-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 4px; padding: 6px 0; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); }
 .season-bar h1 { margin: 0; }

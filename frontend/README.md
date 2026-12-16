@@ -11,8 +11,8 @@ in 0001 describes it.
 | Meet page | `/meets/<slug>`; an old slug redirects to the current one | [`meet.html`](../prototypes/meet.html), [`meet-shell.html`](../prototypes/meet-shell.html) for a meet out of province |
 
 Not yet built: the recently changed and coverage pages, a meet's history and meet packages,
-the clubs going and the "club going" filter, and the "Updated" badge. They wait for the API
-to carry that data.
+the clubs going and the "club going" filter, the host linked to its club's website, and the
+"Updated" badge. They wait for the API to carry that data.
 
 ## Developing
 

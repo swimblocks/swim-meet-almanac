@@ -12,9 +12,13 @@ from almanac_collector.connector import FetchFailed, Page
 class FixtureFetcher:
     """A `Fetcher` that answers from saved files.
 
-    `routes` maps a URL to the file that answers it; `fallback`, when given, picks a file for
-    any other URL, or returns None. A URL with no file raises FetchFailed, as a fetch that got
-    nothing would. Every URL asked for is kept in `asked`.
+    Args:
+        routes: The file that answers each URL.
+        fallback: Picks a file for any other URL, or returns None.
+        content_type: The Content-Type every page has.
+
+    Attributes:
+        asked: Every URL asked for, in order.
     """
 
     def __init__(
@@ -30,6 +34,11 @@ class FixtureFetcher:
         self.asked: list[str] = []
 
     def get(self, url: str, *, max_age: timedelta | None = None) -> Page:
+        """Answers with the URL's file, as a changed page with status 200; see `Fetcher.get`.
+
+        Raises:
+            FetchFailed: No file answers the URL, as when a fetch got nothing.
+        """
         self.asked.append(url)
         path = self._routes.get(url) or (self._fallback(url) if self._fallback else None)
         if path is None:

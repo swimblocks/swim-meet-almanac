@@ -40,6 +40,7 @@ Source, and `run_finished`.
 | `ALMANAC_ID_TOKEN` | An OpenID Connect ID token to send as it is, from any issuer the API trusts. When not set, Google Application Default Credentials make one for the audience |
 | `FETCH_SERVICE_URL` | The fetch service; its calls carry a Google ID token from Application Default Credentials |
 | `ALMANAC_SOURCES_DIR` | The Source settings folder; `collector/sources/` in a checkout, set in the image |
+| `ALMANAC_COLLECTOR_REVISION` | The commit the image was built from, set in the image from its `REVISION` build argument. When set, each command starts by logging `collector_started` with it, so the logs show which commit ran |
 
 `run --dry-run` needs only `FETCH_SERVICE_URL`.
 

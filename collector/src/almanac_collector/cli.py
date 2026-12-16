@@ -14,6 +14,16 @@ DEFAULT_SOURCES = Path(__file__).resolve().parents[2] / "sources"
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Runs the `almanac-collector` command.
+
+    Args:
+        argv: The command's arguments, without the program name; `sys.argv`'s when None.
+
+    Returns:
+        The exit status: 0 on success; 1 when `run --source` or `run --dry-run` had a
+        Source fail. A failed Source in a scheduled `run` is reported on its Refresh, and
+        the run still exits 0.
+    """
     parser = argparse.ArgumentParser(
         prog="almanac-collector",
         description="Collects Canadian swim meets for the almanac.",

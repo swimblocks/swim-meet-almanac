@@ -9,8 +9,13 @@ from datetime import UTC, datetime
 
 
 def event(name: str, **fields) -> None:
-    """Write one log line: the event's name, the time, and `fields`. A field named
-    `severity` sets the line's severity, INFO by default."""
+    """Writes one log line to standard output.
+
+    Args:
+        name: The event's name, such as `refresh`.
+        **fields: The event's fields. One named `severity` sets the line's severity, INFO
+            by default. A value JSON can't hold is written as its `str`.
+    """
     line = {
         "severity": fields.pop("severity", "INFO"),
         "event": name,

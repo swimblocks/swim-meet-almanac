@@ -23,7 +23,23 @@ def run(
     *,
     only: str | None = None,
 ) -> int:
-    """Run each Source (or only `only`); return 1 if any failed."""
+    """Runs Sources from their settings files and writes their Snapshots to files.
+
+    Args:
+        sources_dir: The Source settings folder.
+        connectors: The installed connector classes, by name.
+        client: The fetch service client the connectors fetch through.
+        out: The folder to write `<source>.json` files to; made if missing.
+        only: The ID of the one Source to run; every Source when None.
+
+    Returns:
+        The exit status: 0 if every Source succeeded, 1 if any failed or `only` names no
+        Source.
+
+    Raises:
+        SettingsError: The settings folder is missing, or a settings file is not a valid
+            Source.
+    """
     wanted = sources.load_all(sources_dir)
     if only is not None:
         if only not in wanted:

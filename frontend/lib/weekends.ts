@@ -9,6 +9,8 @@ export interface Weekend {
   first: Date;
   last: Date;
   meets: Meet[];
+  // Meets that started in an earlier weekend and are still on in this one.
+  continuing: Meet[];
   past: boolean;
 }
 
@@ -43,6 +45,7 @@ export function weekends(
     groups.set(key, [...(groups.get(key) ?? []), meet]);
   }
 
+  const dated = meets.filter((meet) => fromCivil(meet.start_date)).sort(byStart);
   const result: Weekend[] = [];
   const lastSaturday = weekendOf(season.end);
   for (let saturday = weekendOf(season.start); saturday <= lastSaturday; ) {
@@ -56,7 +59,12 @@ export function weekends(
       if (start < first) first = start;
       if (end > last) last = end;
     }
-    result.push({ saturday, first, last, meets: inWeekend, past: last < today });
+    const continuing = dated.filter((meet) => {
+      const start = fromCivil(meet.start_date)!;
+      const end = fromCivil(meet.end_date) ?? start;
+      return weekendOf(start) < saturday && end >= saturday;
+    });
+    result.push({ saturday, first, last, meets: inWeekend, continuing, past: last < today });
     saturday = addDays(saturday, 7);
   }
   return { weekends: result, undated: undated.sort(byStart) };

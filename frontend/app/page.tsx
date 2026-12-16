@@ -14,7 +14,7 @@ export default async function Home({
   const props = await weekendPage(almanac(), await searchParams);
   return (
     <>
-      <SiteHeader season={props.season} />
+      <SiteHeader />
       <main>
         <WeekendList {...props} />
       </main>

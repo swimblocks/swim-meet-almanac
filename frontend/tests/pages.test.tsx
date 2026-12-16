@@ -1,6 +1,9 @@
 // The pages rendered against a fake API, for the prototypes' scenarios.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import ErrorPage from "@/app/error.tsx";
+import NotFound from "@/app/not-found.tsx";
+import { issueUrl } from "@/components/feedback_link.tsx";
 import { MeetView } from "@/components/meet_view.tsx";
 import { WeekendList } from "@/components/weekend_list.tsx";
 import { meetPage, weekendPage } from "@/lib/pages.ts";
@@ -27,12 +30,16 @@ describe("the weekend list", () => {
     expect(html).toContain("Fri Dec 4 – Sun Dec 6");
     expect(html).toContain('href="/meets/2026-12-04-murray-drudge-invitational"');
     expect(html).toContain("SCM · host North York Aquatic Club");
-    expect(html).toContain('<span class="badge listed">Listed</span>');
+    expect(html).toContain(
+      '<a class="badge listed" title="Show only Listed" href="/?season=2026&amp;status=LISTED">Listed</a>',
+    );
     expect(html).toContain("Sat Dec 12 – Sun Dec 13</h2><div class=\"empty\">No meets known");
-    expect(html).toContain('<span class="badge away">Out of province</span>');
+    expect(html).toContain('href="/?season=2026&amp;scope=OUT_OF_PROVINCE">Out of province</a>');
     expect(html).toContain("Apr 29–May 2");
     expect(html).not.toContain("Fall Splash"); // an earlier weekend
     expect(html).toContain("Show earlier weekends");
+    expect(html).toContain("<h1>2026–27 season</h1>");
+    expect(html).toContain('href="/?season=2025">← 2025–26</a>');
   });
 
   it("shows earlier weekends when asked, marked past", async () => {
@@ -42,6 +49,17 @@ describe("the weekend list", () => {
     );
     expect(html).toContain("Fall Splash");
     expect(html).toContain("(past)");
+  });
+
+  it("turns a badge's filter on from the list, and off again", async () => {
+    const { api, requests } = fakeApi([MURRAY_DRUDGE]);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { status: "LISTED" }, NOW)} />,
+    );
+    expect(new URL(requests[0].url).searchParams.get("filter")).toContain('state == "LISTED"');
+    expect(html).toContain(
+      '<a class="badge listed on" aria-current="true" title="Show all, not only Listed" href="/?season=2026">Listed</a>',
+    );
   });
 
   it("hides empty weekends while searching", async () => {
@@ -86,7 +104,7 @@ describe("the meet page", () => {
     const { api } = fakeApi([ELITE]);
     const list = renderToStaticMarkup(<WeekendList {...await weekendPage(api, {}, NOW)} />);
     expect(list).toContain('<div class="meet-row cancelled">');
-    expect(list).toContain('<span class="badge gone">Cancelled</span>');
+    expect(list).toContain('status=CANCELLED">Cancelled</a>');
     const page = renderToStaticMarkup(<MeetView meet={ELITE} />);
     expect(page).toContain("This meet is cancelled.");
   });
@@ -94,7 +112,42 @@ describe("the meet page", () => {
   it("shows the bare-bones page for a meet out of province", async () => {
     const html = renderToStaticMarkup(<MeetView meet={GLACIERS} />);
     expect(html).toContain("Gatineau, QC");
-    expect(html).toContain("don&#x27;t track sources outside Ontario");
+    expect(html).toContain("track this meet&#x27;s own sources");
     expect(html).not.toContain("Meet package");
+  });
+
+  it("links its badges to the season's list, filtered by them", () => {
+    const html = renderToStaticMarkup(<MeetView meet={MURRAY_DRUDGE} now={NOW} />);
+    expect(html).toContain('href="/?season=2026&amp;status=LISTED">Listed</a>');
+    const over = renderToStaticMarkup(<MeetView meet={EARLY} now={NOW} />);
+    expect(over).toContain('href="/?season=2026&amp;status=COMPLETED&amp;past=1">Completed</a>');
+  });
+
+  it("says when the host isn't known", () => {
+    const html = renderToStaticMarkup(<MeetView meet={EARLY} />);
+    expect(html).toContain("<dt>Host</dt><dd>Not known yet</dd>");
+  });
+});
+
+describe("the not-found and error pages", () => {
+  it("shows the empty lane, a search and a way to report it", () => {
+    const html = renderToStaticMarkup(<NotFound />);
+    expect(html).toContain("That lane&#x27;s empty");
+    expect(html).toContain('name="q"');
+    expect(html).toContain("https://github.com/swimblocks/swim-meet-almanac/issues/new?");
+  });
+
+  it("shows the recall rope, a retry and a way to report it", () => {
+    const html = renderToStaticMarkup(<ErrorPage error={new Error("x")} reset={() => {}} />);
+    expect(html).toContain("Uh-oh, drop the recall rope!");
+    expect(html).toContain("Try again");
+    expect(html).toContain("issues/new?");
+  });
+
+  it("reports the page's path and time, never its query", () => {
+    const url = new URL(issueUrl("Page not found", "/meets/x", "2026-12-16T04:00:00.000Z"));
+    expect(url.searchParams.get("title")).toBe("Page not found");
+    expect(url.searchParams.get("body")).toContain("Page: `/meets/x`");
+    expect(url.searchParams.get("body")).toContain("Time: 2026-12-16T04:00:00.000Z");
   });
 });

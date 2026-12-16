@@ -24,6 +24,9 @@ describe("filters", () => {
     expect(choices).toEqual({ q: undefined, course: "LCM", status: undefined, province: "CA-ON" });
     expect(meetFilter(season(2026), choices)).toContain('course == "LCM" && province == "CA-ON"');
     expect(choicesFromParams({ course: "constructor" }).course).toBeUndefined();
+    expect(meetFilter(season(2026), choicesFromParams({ scope: "OUT_OF_PROVINCE" }))).toContain(
+      'scope == "OUT_OF_PROVINCE"',
+    );
   });
 
   it("finds a meet by its slug or an old one", () => {

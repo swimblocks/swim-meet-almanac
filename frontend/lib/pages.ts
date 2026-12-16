@@ -3,21 +3,13 @@ import type { Meet, paths } from "@swimblocks/almanac-api";
 import type { Client } from "openapi-fetch";
 import type { WeekendListProps } from "@/components/weekend_list.tsx";
 import { today as homeToday } from "./dates.ts";
-import { choicesFromParams, meetFilter, type Choices } from "./filters.ts";
+import { choicesFromParams, listHref as href, meetFilter } from "./filters.ts";
 import { findMeet, listMeets } from "./meets.ts";
-import { seasonFromParam, seasonOf, type Season } from "./season.ts";
+import { seasonFromParam, seasonOf } from "./season.ts";
 import { weekends } from "./weekends.ts";
 
 type Api = Client<paths>;
 type Params = Record<string, string | string[] | undefined>;
-
-function href(season: Season, choices: Choices, extra: Record<string, string> = {}): string {
-  const query = new URLSearchParams({ season: String(season.year) });
-  for (const [name, value] of Object.entries({ ...choices, ...extra })) {
-    if (value) query.set(name, value);
-  }
-  return `/?${query}`;
-}
 
 export async function weekendPage(
   api: Api,

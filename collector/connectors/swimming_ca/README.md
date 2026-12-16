@@ -32,7 +32,7 @@ robots.txt and sit behind a challenge, so they are never fetched.
 
 ## Tests
 
-`uv run pytest collector/connectors/swimming-ca` runs the tests against `tests/fixtures/`:
+`uv run pytest collector/connectors/swimming_ca` runs the tests against `tests/fixtures/`:
 
 | Fixture | What it is |
 |---|---|

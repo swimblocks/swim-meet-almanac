@@ -1,7 +1,7 @@
 # swimming-ca-ontario
 
 swimming.ca's upcoming-meet listing for Swim Ontario, read by the
-[`swimming-ca` connector](../../connectors/swimming-ca/README.md) once a day.
+[`swimming-ca` connector](../../connectors/swimming_ca/README.md) once a day.
 
 - **What it gives:** every meet swimming.ca lists for Ontario in the coming months, Swimming
   Canada's meets held in Ontario included, with dates, name, host club and course, keyed by

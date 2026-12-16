@@ -8,7 +8,7 @@ where its parts go.
 | Folder | What it holds |
 |---|---|
 | `src/almanac_collector/` | The collector, and the library connectors build on (`connector.py`: `Connector`, `Fetcher`, `Page`, `Snapshot`) |
-| `connectors/<name>/` | One package per connector, found through the `almanac.connectors` entry point: [`swimming-ca`](connectors/swimming-ca/README.md) |
+| `connectors/<name>/` | One package per connector, its folder named after the connector in snake_case, found through the `almanac.connectors` entry point: [`swimming-ca`](connectors/swimming_ca/README.md) |
 | `sources/<id>/` | One folder per Source: `source.yaml`, its settings, and a README: [`swimming-ca-ontario`](sources/swimming-ca-ontario/README.md) |
 
 Every page is read through the SwimBlocks

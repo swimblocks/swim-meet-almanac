@@ -2,8 +2,9 @@
 
 The collector reads each Source through its connector and sends what it finds to the almanac
 service as a Refresh's Snapshot. [The collector](../docs/design/0001-initial-design.md#the-collector)
-in 0001 describes it, and [How the collector is laid out](../docs/design/0001-initial-design.md#how-the-collector-is-laid-out)
-where its parts go.
+in 0001 is the design it started from, and [How the collector is laid out](../docs/design/0001-initial-design.md#how-the-collector-is-laid-out)
+where its parts go. How it works as built, and how to run and extend it, is in
+[`docs/collector/`](../docs/collector/README.md).
 
 | Folder | What it holds |
 |---|---|
@@ -27,9 +28,8 @@ robots.txt, politeness, caching and retries.
 
 Each run of a Source creates a Refresh, runs the connector in a thread with a 15-minute
 limit, then writes the Snapshot and applies the Refresh, or fails it with the reason
-(`FETCH`, `PARSE`, `TIMEOUT`, `CRASH`, or `APPLY` when the API refused the Snapshot). Logs
-are JSON, one object per line on standard output: `run_started`, one `refresh` line per
-Source, and `run_finished`.
+([the reference](../docs/collector/reference.md#refresh-failure-reasons) lists them). Logs are JSON, one
+object per line on standard output.
 
 ## Configuration
 
@@ -65,25 +65,7 @@ docker build -f collector/Dockerfile -t almanac-collector .
 It holds every connector and the Source settings, and runs `almanac-collector run` unless
 given another command.
 
-## Releasing
+## Running and releasing it
 
-[`release.yml`](../.github/workflows/release.yml) runs when a release is published: it
-builds and pushes the images, then runs `apply-sources` against the API. It needs these
-repository secrets, all but `ALMANAC_API_AUDIENCE`; without them it does nothing.
-
-| Secret | What it is |
-|---|---|
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | The Workload Identity Federation provider GitHub Actions signs in through |
-| `GCP_RELEASE_SERVICE_ACCOUNT` | The service account the release acts as: it may push the images, and the API grants it `ListSources` and `ApplySource` |
-| `COLLECTOR_IMAGE` | Where the collector's image goes, `<registry host>/<path>/almanac-collector`, without a tag |
-| `ALMANAC_API_URL`, `ALMANAC_API_AUDIENCE` | As above |
-
-Each image is tagged with the release's tag and its commit.
-
-## Running it on a schedule
-
-The deployment runs the image hourly as a job, with `run` as its command and the variables
-above. Ours is a Cloud Run job started by Cloud Scheduler, defined with the service, outside
-this repo. The job's identity must be a caller of the fetch service, and the API must grant
-it `ListSources`, `GetSource`, `ListRefreshes`, `GetRefresh`, `CreateRefresh`,
-`UpdateSnapshot`, `ApplyRefresh` and `FailRefresh`.
+How the hourly job and the release workflow run, what they need, and what to do when a
+Source fails: [`docs/collector/`](../docs/collector/README.md).

@@ -15,7 +15,7 @@ The club's site, `https://my-club.example.org/meets`, lists its upcoming meets l
 ```
 
 Nothing you make here is meant to be committed: it is practice. When you write a real
-connector, the [how-to guides](how-to.md#add-a-connector) list what changes.
+connector, [Add a connector](../how-to/contributor/add-a-connector.md) lists what changes.
 
 ## 1. Check that everything works
 
@@ -228,5 +228,5 @@ You wrote a connector, tested it against a saved page and gave it a Source. To c
 remove `collector/connectors/my_club/`, `collector/sources/my-club/` and your edits to
 `pyproject.toml`, then run `uv sync`.
 
-Next: [how the collector runs a Source](explanation.md), and the
-[connector contract](reference.md#connector-contract) in full.
+Next: [how the collector runs a Source](../explanation/collector.md), and the
+[connector contract](../reference/connector-contract.md) in full.

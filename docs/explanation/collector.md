@@ -4,7 +4,7 @@ The collector reads each Source through its connector and sends what it finds to
 service. This page explains how a run goes and why it is built the way it is. The design it
 started from is [0001](../design/0001-initial-design.md#the-collector), a record of what was
 decided at the time; this page is kept current with the collector as built. Exact values are
-in the [reference](reference.md).
+in the [reference](../reference/collector.md).
 
 ## The pieces
 

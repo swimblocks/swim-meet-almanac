@@ -16,7 +16,7 @@ Status: being built. The design is [0001](docs/design/0001-initial-design.md); i
 | [`collector/`](collector/) | Python: the collector, its connectors and the Sources they read |
 | [`frontend/`](frontend/) | The website, rendered on request from the API |
 | [`prototypes/`](prototypes/) | The agreed UX for the website's pages |
-| [`docs/`](docs/) | Design records, and how each part works as built: [the collector](docs/collector/README.md) |
+| [`docs/`](docs/) | How the almanac works as built, sorted by kind ([index](docs/README.md)), and the design records |
 
 The almanac service, which merges what the collector finds into meets and serves the API, is
 run by SwimBlocks separately.

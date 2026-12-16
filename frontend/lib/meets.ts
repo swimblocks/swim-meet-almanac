@@ -2,7 +2,7 @@
 import type { Meet } from "@swimblocks/almanac-api";
 import type { Client } from "openapi-fetch";
 import type { paths } from "@swimblocks/almanac-api";
-import { slugFilter } from "./filters.ts";
+import { slugFilter, type Toggle } from "./filters.ts";
 
 type Api = Client<paths>;
 
@@ -49,14 +49,20 @@ export function officialPage(meet: Meet): { id: string; url: string } | null {
 export interface Badge {
   label: string;
   tone: "planned" | "listed" | "sanctioned" | "gone" | "away";
+  // The weekend list's filter the badge stands for, if it has one.
+  toggle?: Toggle;
 }
 
 const STATE_BADGES: Record<string, Badge> = {
-  PLANNED: { label: "Planned", tone: "planned" },
-  LISTED: { label: "Listed", tone: "listed" },
-  SANCTIONED: { label: "Sanctioned", tone: "sanctioned" },
-  COMPLETED: { label: "Completed", tone: "gone" },
-  CANCELLED: { label: "Cancelled", tone: "gone" },
+  PLANNED: { label: "Planned", tone: "planned", toggle: { name: "status", value: "PLANNED" } },
+  LISTED: { label: "Listed", tone: "listed", toggle: { name: "status", value: "LISTED" } },
+  SANCTIONED: {
+    label: "Sanctioned",
+    tone: "sanctioned",
+    toggle: { name: "status", value: "SANCTIONED" },
+  },
+  COMPLETED: { label: "Completed", tone: "gone", toggle: { name: "status", value: "COMPLETED" } },
+  CANCELLED: { label: "Cancelled", tone: "gone", toggle: { name: "status", value: "CANCELLED" } },
   REPLACED: { label: "Replaced", tone: "gone" },
 };
 
@@ -64,8 +70,13 @@ export function badges(meet: Meet): Badge[] {
   const result: Badge[] = [];
   const state = meet.state && STATE_BADGES[meet.state];
   if (state) result.push(state);
-  if (meet.scope === "OUT_OF_PROVINCE") result.push({ label: "Out of province", tone: "away" });
-  if (meet.scope === "OUT_OF_COUNTRY") result.push({ label: "Out of country", tone: "away" });
+  if (meet.scope === "OUT_OF_PROVINCE" || meet.scope === "OUT_OF_COUNTRY") {
+    result.push({
+      label: meet.scope === "OUT_OF_PROVINCE" ? "Out of province" : "Out of country",
+      tone: "away",
+      toggle: { name: "scope", value: meet.scope },
+    });
+  }
   return result;
 }
 

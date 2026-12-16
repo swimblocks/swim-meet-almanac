@@ -30,9 +30,11 @@ describe("the weekend list", () => {
     expect(html).toContain("Fri Dec 4 – Sun Dec 6");
     expect(html).toContain('href="/meets/2026-12-04-murray-drudge-invitational"');
     expect(html).toContain("SCM · host North York Aquatic Club");
-    expect(html).toContain('<span class="badge listed">Listed</span>');
+    expect(html).toContain(
+      '<a class="badge listed" title="Show only Listed" href="/?season=2026&amp;status=LISTED">Listed</a>',
+    );
     expect(html).toContain("Sat Dec 12 – Sun Dec 13</h2><div class=\"empty\">No meets known");
-    expect(html).toContain('<span class="badge away">Out of province</span>');
+    expect(html).toContain('href="/?season=2026&amp;scope=OUT_OF_PROVINCE">Out of province</a>');
     expect(html).toContain("Apr 29–May 2");
     expect(html).not.toContain("Fall Splash"); // an earlier weekend
     expect(html).toContain("Show earlier weekends");
@@ -47,6 +49,17 @@ describe("the weekend list", () => {
     );
     expect(html).toContain("Fall Splash");
     expect(html).toContain("(past)");
+  });
+
+  it("turns a badge's filter on from the list, and off again", async () => {
+    const { api, requests } = fakeApi([MURRAY_DRUDGE]);
+    const html = renderToStaticMarkup(
+      <WeekendList {...await weekendPage(api, { status: "LISTED" }, NOW)} />,
+    );
+    expect(new URL(requests[0].url).searchParams.get("filter")).toContain('state == "LISTED"');
+    expect(html).toContain(
+      '<a class="badge listed on" aria-current="true" title="Show all, not only Listed" href="/?season=2026">Listed</a>',
+    );
   });
 
   it("hides empty weekends while searching", async () => {
@@ -91,7 +104,7 @@ describe("the meet page", () => {
     const { api } = fakeApi([ELITE]);
     const list = renderToStaticMarkup(<WeekendList {...await weekendPage(api, {}, NOW)} />);
     expect(list).toContain('<div class="meet-row cancelled">');
-    expect(list).toContain('<span class="badge gone">Cancelled</span>');
+    expect(list).toContain('status=CANCELLED">Cancelled</a>');
     const page = renderToStaticMarkup(<MeetView meet={ELITE} />);
     expect(page).toContain("This meet is cancelled.");
   });

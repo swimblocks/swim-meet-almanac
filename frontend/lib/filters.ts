@@ -13,12 +13,18 @@ export const STATUSES = {
   CANCELLED: "Cancelled",
 } as const;
 export const PROVINCES = { "CA-ON": "Ontario" } as const;
+export const SCOPES = {
+  IN_PROVINCE: "In province",
+  OUT_OF_PROVINCE: "Out of province",
+  OUT_OF_COUNTRY: "Out of country",
+} as const;
 
 export interface Choices {
   q?: string;
   course?: keyof typeof COURSES;
   status?: keyof typeof STATUSES;
   province?: keyof typeof PROVINCES;
+  scope?: keyof typeof SCOPES;
 }
 
 type Params = Record<string, string | string[] | undefined>;
@@ -38,6 +44,7 @@ export function choicesFromParams(params: Params): Choices {
     course: pick(COURSES, one(params, "course")),
     status: pick(STATUSES, one(params, "status")),
     province: pick(PROVINCES, one(params, "province")),
+    scope: pick(SCOPES, one(params, "scope")),
   };
 }
 
@@ -60,10 +67,32 @@ export function meetFilter(season: Season, choices: Choices): string {
   if (choices.course) terms.push(`course == ${quote(choices.course)}`);
   if (choices.status) terms.push(`state == ${quote(choices.status)}`);
   if (choices.province) terms.push(`province == ${quote(choices.province)}`);
+  if (choices.scope) terms.push(`scope == ${quote(choices.scope)}`);
   return terms.join(" && ");
 }
 
 export function slugFilter(slug: string): string {
   const quoted = quote(slug);
   return `slug == ${quoted} || ${quoted} in previous_slugs`;
+}
+
+// The weekend list's URL for a season and choices, plus any other parameters.
+export function listHref(season: Season, choices: Choices, extra: Record<string, string> = {}): string {
+  const query = new URLSearchParams({ season: String(season.year) });
+  for (const [name, value] of Object.entries({ ...choices, ...extra })) {
+    if (value) query.set(name, value);
+  }
+  return `/?${query}`;
+}
+
+// A choice a badge stands for, so it can be turned on and off from the list.
+export interface Toggle {
+  name: "status" | "scope";
+  value: string;
+}
+
+// The list with `toggle` turned on, or off when it already is.
+export function toggleHref(season: Season, choices: Choices, toggle: Toggle): string {
+  const on = choices[toggle.name] === toggle.value;
+  return listHref(season, { ...choices, [toggle.name]: on ? undefined : toggle.value });
 }

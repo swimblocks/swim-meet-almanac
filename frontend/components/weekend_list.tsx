@@ -2,8 +2,15 @@
 import Link from "next/link";
 import type { Meet } from "@swimblocks/almanac-api";
 import { fromCivil, shortRange, weekdayRange } from "@/lib/dates.ts";
-import { COURSES, PROVINCES, STATUSES, type Choices } from "@/lib/filters.ts";
-import { badges, summary } from "@/lib/meets.ts";
+import {
+  COURSES,
+  PROVINCES,
+  SCOPES,
+  STATUSES,
+  toggleHref,
+  type Choices,
+} from "@/lib/filters.ts";
+import { badges, summary, type Badge } from "@/lib/meets.ts";
 import { season as seasonOfYear, type Season } from "@/lib/season.ts";
 import type { Weekend } from "@/lib/weekends.ts";
 import { Badges } from "./badges.tsx";
@@ -18,7 +25,9 @@ export interface WeekendListProps {
   links: { earlier?: string; previousSeason: string; nextSeason: string };
 }
 
-function MeetRow({ meet }: { meet: Meet }) {
+type BadgeLink = (badge: Badge) => { href: string; on: boolean } | undefined;
+
+function MeetRow({ meet, link }: { meet: Meet; link: BadgeLink }) {
   const start = fromCivil(meet.start_date);
   return (
     <div className={meet.state === "CANCELLED" ? "meet-row cancelled" : "meet-row"}>
@@ -28,7 +37,7 @@ function MeetRow({ meet }: { meet: Meet }) {
         <span className="sub">{summary(meet)}</span>
       </span>
       <span>
-        <Badges badges={badges(meet)} />
+        <Badges badges={badges(meet)} link={link} />
       </span>
     </div>
   );
@@ -55,7 +64,14 @@ function Select<T extends string>(props: {
 
 export function WeekendList(props: WeekendListProps) {
   const { season, choices, weekends, undated, links } = props;
-  const filtered = Boolean(choices.q || choices.course || choices.status || choices.province);
+  const filtered = Boolean(
+    choices.q || choices.course || choices.status || choices.province || choices.scope,
+  );
+  const link: BadgeLink = (badge) =>
+    badge.toggle && {
+      href: toggleHref(season, choices, badge.toggle),
+      on: choices[badge.toggle.name] === badge.toggle.value,
+    };
   return (
     <>
       <form className="toolbar" method="get" action="/" role="search">
@@ -76,6 +92,7 @@ export function WeekendList(props: WeekendListProps) {
         />
         <Select name="course" label="Course" any="Any course" options={COURSES} value={choices.course} />
         <Select name="status" label="Status" any="Any status" options={STATUSES} value={choices.status} />
+        <Select name="scope" label="Where" any="Anywhere" options={SCOPES} value={choices.scope} />
         <button type="submit">Search</button>
       </form>
 
@@ -104,7 +121,9 @@ export function WeekendList(props: WeekendListProps) {
             {weekend.meets.length === 0 ? (
               <div className="empty">No meets known</div>
             ) : (
-              weekend.meets.map((meet) => <MeetRow key={meet.path ?? meet.slug} meet={meet} />)
+              weekend.meets.map((meet) => (
+                <MeetRow key={meet.path ?? meet.slug} meet={meet} link={link} />
+              ))
             )}
           </section>
         ),
@@ -117,7 +136,7 @@ export function WeekendList(props: WeekendListProps) {
         <section className="weekend">
           <h2>Dates not known yet</h2>
           {undated.map((meet) => (
-            <MeetRow key={meet.path ?? meet.slug} meet={meet} />
+            <MeetRow key={meet.path ?? meet.slug} meet={meet} link={link} />
           ))}
         </section>
       )}

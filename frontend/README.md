@@ -7,7 +7,7 @@ in 0001 describes it.
 
 | Page | Route | Prototype |
 |---|---|---|
-| Weekend list, the main page | `/` (`?season=2026`, `?past=1`, `?q=`, `?course=`, `?status=`, `?province=`) | [`weekends.html`](../prototypes/weekends.html) |
+| Weekend list, the main page | `/` (`?season=2026`, `?past=1`, `?q=`, `?course=`, `?status=`, `?province=`, `?scope=`; a meet's badges turn their filter on and off) | [`weekends.html`](../prototypes/weekends.html) |
 | Meet page | `/meets/<slug>`; an old slug redirects to the current one | [`meet.html`](../prototypes/meet.html), [`meet-shell.html`](../prototypes/meet-shell.html) for a meet out of province |
 
 Not yet built: the recently changed and coverage pages, a meet's history and meet packages,

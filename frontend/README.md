@@ -20,13 +20,15 @@ the clubs going and the "club going" filter, the host linked to its club's websi
 
 ```bash
 npm ci
-npm run stub-api   # a stub API with fictional meets, on port 4010
-npm run dev        # needs the variables below: ALMANAC_API_URL=http://localhost:4010 ALMANAC_ID_TOKEN=stub
+npm run dev        # needs the variables below
 npm run lint
 npm run typecheck
 npm test           # vitest: the data shaping, and the pages rendered against a fake API
 npm run build
 ```
+
+To run it without the almanac service, run `npm run stub-api` in another terminal and point
+`npm run dev` at it ([how](../docs/how-to/contributor/run-the-website-against-a-stub-api.md)).
 
 `npm ci` copies `api/typescript` into `node_modules` (`install-links` in `.npmrc`); run it
 again after changing the client.

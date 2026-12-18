@@ -22,7 +22,7 @@ You need Node 24 and a checkout of this repository.
 3. In another terminal, also in `frontend/`, start the site against it:
 
    ```sh
-   ALMANAC_API_URL=http://localhost:4010 ALMANAC_ID_TOKEN=stub npm run dev
+   ALMANAC_API_URL=http://127.0.0.1:4010 ALMANAC_ID_TOKEN=stub npm run dev
    ```
 
    The stub checks no token, but the site needs one to skip asking the Google metadata

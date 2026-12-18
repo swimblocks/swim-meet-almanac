@@ -45,8 +45,10 @@ These are the API's resources. A capitalised word in these docs means the resour
 - **A Refresh** is one run of one Source by the collector, whether it succeeded or failed.
   It starts `RUNNING`; the collector then applies it or fails it with a reason.
 - **A Snapshot** belongs to one Refresh: every Activity the Source showed at that moment. It
-  is always complete, so anything it leaves out is gone from the Source. A failed Refresh has
-  no Snapshot and changes nothing.
+  is always complete, so anything it leaves out is gone from the Source. A run that fails
+  writes no Snapshot. A Refresh can also fail after its Snapshot was written, when the
+  service refuses or can't apply it (reason `APPLY`). Either way, a failed Refresh changes
+  no Activities.
 - **An Activity** is one thing a Source announces, with dates: a meet, a time trial, a camp
   or a team social. It is not called an event, because in swimming an event is a numbered
   race in a meet's program. Applying a Refresh creates or updates the Activities its Snapshot

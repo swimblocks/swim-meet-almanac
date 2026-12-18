@@ -71,7 +71,8 @@ makes every Refresh safe to repeat: a Snapshot is a fact about one moment, not a
 instruction that could be applied twice. A Snapshot is written in one call, so it has
 limits, 5,000 Activities and 4 MiB, well above what any one Source lists.
 
-A failed Refresh writes no Snapshot, so a broken connector never makes meets disappear.
+A run that fails writes no Snapshot, and a Refresh that fails to apply changes nothing, so a
+broken connector never makes meets disappear.
 
 ## Retries take effect once
 

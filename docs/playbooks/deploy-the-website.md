@@ -5,8 +5,9 @@ Its settings and the access it needs are in the [reference](../reference/fronten
 
 ## Run the image
 
-Each release publishes the image to `FRONTEND_IMAGE` ([the release
-workflow](../reference/release-workflow.md)); it serves on port 8080. Run it as a service,
+A release publishes the image only when the repository secret `FRONTEND_IMAGE` names where
+it goes; set it first ([the release workflow](../reference/release-workflow.md)). The image
+serves on port 8080. Run it as a service,
 such as a Cloud Run service, with `ALMANAC_API_URL` and, if the API's audience isn't its URL,
 `ALMANAC_API_AUDIENCE`. It must allow unauthenticated requests, since visitors reach it
 through Cloudflare, or sit behind a load balancer that does.
@@ -26,10 +27,13 @@ other read methods) on behalf of `anonymous`.
   that takes a domain mapping or a load balancer with a serverless NEG: the service's own
   `run.app` hostname won't accept another `Host`.
 - Set TLS to "Full (strict)".
-- Add a cache rule for `/` and `/meets/*` with a short edge TTL, a few minutes. The pages
-  send no `Cache-Control`, so Cloudflare doesn't cache them by default, and the data changes
-  at most hourly, so a few minutes takes load off the API without showing stale meets for
-  long.
+- Optionally, cache pages at the edge to take load off the API. The pages are rendered on
+  request and send `Cache-Control: private, no-cache, no-store`, so Cloudflare caches nothing
+  unless a cache rule overrides that. Such a rule should match only `/` and `/meets/*`, skip
+  requests with an `RSC` header (Next.js's in-page navigation, which must not get cached
+  HTML), keep the whole query string in the cache key, ignore the origin's `Cache-Control`
+  with an edge TTL of a few minutes, and cache only successful responses. The data changes
+  at most hourly, so a few minutes shows no meet stale for long.
 - Optionally, accept only Cloudflare's addresses at the service, or use an authenticated
   origin pull.
 

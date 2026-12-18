@@ -45,7 +45,7 @@ which says everything on it comes from clubs' schedules and has no meet package 
 | Page | When | What it offers |
 |---|---|---|
 | Not found, "That lane's empty" | An unknown route or meet. Status 404 | A search box, a link to this weekend's meets, and a link to report it |
-| Error, "Uh-oh, drop the recall rope!" | A page failed to render, such as when the API didn't answer. Status 500 | **Try again**, which renders the page again, and a link to report it |
+| Error, "Uh-oh, drop the recall rope!" | A page failed to render, such as when the API didn't answer. Status 500 | **Try again**, which fetches the page from the server again, and a link to report it |
 
 Each report link opens a new GitHub issue in this repository, titled "Page not found" or
 "Page failed to load", pre-filled with the page's path and the time. Never the query, which

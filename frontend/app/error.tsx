@@ -3,7 +3,8 @@ import { RecallRope } from "@/components/drawings.tsx";
 import { FeedbackLink } from "@/components/feedback_link.tsx";
 import { SiteHeader } from "@/components/site_header.tsx";
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+// `retry` fetches the page from the server again; `reset` would only re-render what failed.
+export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
     <>
       <SiteHeader />
@@ -15,7 +16,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
           brief.
         </p>
         <p>
-          <button type="button" onClick={() => reset()}>
+          <button type="button" onClick={() => retry()}>
             Try again
           </button>
         </p>

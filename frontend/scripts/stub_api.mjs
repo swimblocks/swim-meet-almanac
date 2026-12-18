@@ -13,9 +13,14 @@ const PORT = Number(process.env.PORT ?? 4010);
 const SWIMMING_CA_MEET = "https://almanac.swimblocks.org/identifiers/swimming-ca-meet";
 const DAY = 86_400_000;
 
+// Today in Toronto, the almanac's home, as the site reckons it: a Date at midnight UTC.
+const TODAY = new Date(
+  `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date())}T00:00:00Z`,
+);
+
 // `YYYY-MM-DD` for the day `days` from today.
 function isoFromToday(days) {
-  return new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+  return new Date(TODAY.getTime() + days * DAY).toISOString().slice(0, 10);
 }
 
 function civil(iso) {
@@ -27,9 +32,11 @@ function slugify(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-// The Saturday `weeks` weekends from now, as days from today.
+// The Saturday `weeks` weekends from this one, as days from today. This weekend's Saturday is
+// the coming one, or yesterday on a Sunday, as the site groups weekends (lib/weekends.ts).
 function saturday(weeks) {
-  return ((6 - new Date().getUTCDay() + 7) % 7) + 7 * weeks;
+  const weekday = TODAY.getUTCDay();
+  return (weekday === 0 ? -1 : 6 - weekday) + 7 * weeks;
 }
 
 let count = 0;
@@ -46,7 +53,7 @@ function meet(startDays, lengthDays, name, fields = {}) {
     province: "CA-ON",
     scope: "IN_PROVINCE",
     state: "PLANNED",
-    update_time: new Date(Date.now() - 3 * DAY).toISOString(),
+    update_time: new Date(TODAY.getTime() - 3 * DAY).toISOString(),
     ...fields,
   };
 }
@@ -182,4 +189,5 @@ http
       .writeHead(200, { "content-type": "application/json" })
       .end(JSON.stringify({ results, next_page_token: "" }));
   })
-  .listen(PORT, () => console.log(`Stub almanac API on http://localhost:${PORT}`));
+  // Only this machine: the stub checks no token.
+  .listen(PORT, "127.0.0.1", () => console.log(`Stub almanac API on http://127.0.0.1:${PORT}`));

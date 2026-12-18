@@ -18,14 +18,14 @@ npm ci
 npm run stub-api
 ```
 
-It prints `Stub almanac API on http://localhost:4010`. Leave it running.
+It prints `Stub almanac API on http://127.0.0.1:4010`. Leave it running.
 
 ## 2. Start the website
 
 In a second terminal, in `frontend/`:
 
 ```bash
-ALMANAC_API_URL=http://localhost:4010 ALMANAC_ID_TOKEN=stub npm run dev
+ALMANAC_API_URL=http://127.0.0.1:4010 ALMANAC_ID_TOKEN=stub npm run dev
 ```
 
 `ALMANAC_API_URL` says where the API is. Every call to the API carries an ID token; the stub
@@ -47,7 +47,8 @@ GET /v1/meets !(start_date >= "0001-01-01")
 Both are ListMeets, and the text after the path is its `filter`, in the subset of CEL the
 API accepts. The first asks for the season's meets. The second asks for meets with no start
 date: such a meet matches no comparison, so only they pass `!(…)`. Your dates are this
-season's.
+season's. The stub's meets are placed around today, so near the start of September some of
+them fall in the season next door: use the season bar's arrows to find them.
 
 Now type `lake` in the search box and press Enter. The page reloads with one meet, and the
 stub shows a filter with `name.contains("lake") || host_name.contains("lake") || …`. The API

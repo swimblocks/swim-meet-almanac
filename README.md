@@ -33,5 +33,11 @@ Tests need no network. A collector run fetches every page through the shared Swi
 [fetch service](https://github.com/swimblocks/fetch-service), so it needs
 `FETCH_SERVICE_URL` and to be one of the service's callers.
 
+The website is Node (see [frontend/README.md](frontend/README.md)):
+
+```bash
+cd frontend && npm ci && npm run lint && npm run typecheck && npm test
+```
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute. Coding agents start at
 [AGENTS.md](AGENTS.md).

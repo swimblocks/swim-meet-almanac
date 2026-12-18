@@ -1,0 +1,8 @@
+# Only what the website's image needs, from the repository's root.
+*
+!api/typescript/
+!frontend/
+**/node_modules
+**/.next
+frontend/tests/
+frontend/Dockerfile*

@@ -2,8 +2,11 @@
 
 The almanac API's definition: protocol buffers following the AEPs, the OpenAPI document
 generated from them, and the generated Python and TypeScript clients.
-The comments in the protos are its reference. The [API reference](../docs/reference/api.md)
-gathers the rest, and [Why the API is the way it is](../docs/explanation/api.md) explains it.
+
+Every resource, method and field is documented by the comment above it in the protos. The
+[API reference](../docs/reference/api.md) covers what spans them, such as calling the API,
+identifier systems and limits, and [Why the API is the way it is](../docs/explanation/api.md)
+explains the decisions behind it.
 
 This is the first cut, with what the walking skeleton needs (work item 3 of the
 [implementation plan](../docs/design/0001-initial-design.md#implementation-plan)): Sources,

@@ -1,8 +1,8 @@
 # API reference
 
 Where the almanac API's definition and clients are, and the facts about it that the protos
-don't say in one place. The comments in the protos are the reference for each resource,
-method and field. Why the API is the way it is: the [explanation](../explanation/api.md).
+don't say in one place. Each resource, method and field is documented by the comment above
+it in the protos. Why the API is the way it is: the [explanation](../explanation/api.md).
 
 ## Where things are
 

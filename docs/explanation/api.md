@@ -9,8 +9,8 @@ against it. This page explains the decisions that shaped it. The design it start
 ## It follows the AEPs
 
 The API follows the AEPs (API Enhancement Proposals, [aep.dev](https://aep.dev)), the
-community rules for resource-oriented APIs that every SwimBlocks API follows
-([.github design 0006](https://github.com/swimblocks/.github/blob/main/docs/design/0006-aep-apis.md)).
+community rules for resource-oriented APIs that every SwimBlocks API follows (the org's
+[contributing standards](https://github.com/swimblocks/.github/blob/main/CONTRIBUTING.md#apis)).
 So it is made of resources with paths, such as `meets/{meet}`, and standard methods on them
 (Get, List, Apply), with a few custom ones where a standard method doesn't fit, such as
 `ApplyRefresh` and `FailRefresh`.

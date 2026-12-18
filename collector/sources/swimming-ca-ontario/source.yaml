@@ -1,0 +1,13 @@
+# Applied as sources/swimming-ca-ontario by `almanac-collector apply-sources` at each release.
+displayName: swimming.ca listings, Ontario
+kind: GOVERNING_BODY
+connector: swimming-ca
+connectorOptions:
+  province: "63456"
+  provinceCode: CA-ON
+mode: PULL
+refreshInterval: 86400s
+watchedUrlPatterns:
+  - https://www.swimming.ca/events-results-hub/upcoming-meets/*
+  - https://www.swimming.ca/swim-meet/*
+untrustedFields: []

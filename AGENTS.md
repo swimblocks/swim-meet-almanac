@@ -21,6 +21,10 @@ Read the Swimblocks organization standards before making changes:
   [README](docs/design/README.md). [0001](docs/design/0001-initial-design.md) is the
   design; its [implementation plan](docs/design/0001-initial-design.md#implementation-plan)
   lists the v1 work items.
+- The rest of `docs/` holds how the almanac works as built, sorted by kind: `tutorials/`,
+  `how-to/`, `playbooks/`, `reference/` and `explanation/`, indexed in
+  [`docs/README.md`](docs/README.md). Keep it current with the code
+  ([CONTRIBUTING.md](CONTRIBUTING.md#design-docs)).
 - [`prototypes/README.md`](prototypes/README.md) says what each page of the site shows.
 
 ## Repository rules

@@ -1,0 +1,4 @@
+# False positives, by gitleaks fingerprint: commit:file:rule:line.
+# A meet slug passed beside a variable named `api` in a test, not a key.
+cac7de3914e064ec899a9aaffcfeea72464ac8e1:frontend/tests/pages.test.tsx:generic-api-key:73
+88280be4a4b2804c4bc232aa36e893f4dbf21d98:frontend/tests/pages.test.tsx:generic-api-key:120

@@ -117,7 +117,7 @@ describe("the meet page", () => {
 
   it("redirects an old slug to the current one", async () => {
     const { api } = fakeApi(MEETS);
-    expect(await meetPage(api, "2027-04-30-hicken-invitational")).toEqual({
+    expect(await meetPage(api, "2027-04-30-hicken-invitational")).toEqual({ // gitleaks:allow (a meet slug, not a key)
       redirect: "/meets/2027-04-29-hicken-invitational",
     });
   });

@@ -16,7 +16,7 @@ dependencies = [
     # with: GRPCIO_TOOLS in ../generate.sh.
     "googleapis-common-protos>=1.76.0",
     "grpcio>=1.86.0",
-    "protobuf>=7.35.1,<8",
+    "protobuf>=7.37.0,<8",
 ]
 
 [tool.hatch.build.targets.wheel]

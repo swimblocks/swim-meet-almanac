@@ -40,6 +40,7 @@ again after changing the client.
 | `ALMANAC_API_URL` | The API's HTTP/JSON address, up to but not including `/v1/`, such as `https://almanac.example.org` |
 | `ALMANAC_API_AUDIENCE` | The audience of the ID token the API expects; `ALMANAC_API_URL` when not set |
 | `ALMANAC_ID_TOKEN` | An OpenID Connect ID token to send as it is, from any issuer the API trusts. When not set, the site asks the Google metadata server for one, as on Cloud Run |
+| `ALMANAC_ORIGIN_SECRET` | The value Cloudflare puts in the `x-almanac-origin` header of every request it forwards. When set, the site answers any request without it with 403, so only Cloudflare can reach it. Leave it unset locally |
 | `PORT` | The port to serve on; 8080 in the image |
 
 Every call sends the site's ID token and `almanac-end-user: anonymous`: the site reads on

@@ -58,6 +58,7 @@ can hold what a visitor searched for.
 | `ALMANAC_API_URL` | Required. The API's HTTP/JSON address, up to but not including `/v1/`, such as `https://almanac.example.org`. Without it, every page that reads the API is the error page |
 | `ALMANAC_API_AUDIENCE` | The audience of the ID token the API expects; `ALMANAC_API_URL` when not set |
 | `ALMANAC_ID_TOKEN` | An OpenID Connect ID token to send as it is, from any issuer the API trusts. When not set, the site asks the Google metadata server for one for the audience, as on Cloud Run, and keeps it until five minutes before it expires |
+| `ALMANAC_ORIGIN_SECRET` | The value Cloudflare puts in the `x-almanac-origin` header of every request it forwards. When set, any request without that exact value gets a plain `403 Forbidden`, before any page runs. Unset, as locally, every request is served |
 | `PORT` | The port to serve on; 8080 in the image |
 | `ALMANAC_FRONTEND_REVISION` | The commit the image was built from, set in the image from its `REVISION` build argument. Nothing reads it yet |
 

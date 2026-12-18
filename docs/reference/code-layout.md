@@ -51,8 +51,9 @@ More in the [collector reference](collector.md).
 | Path | What it holds |
 |---|---|
 | `app/` | The routes: `page.tsx` (the weekend list), `meets/[slug]/page.tsx` (a meet), `not-found.tsx`, `error.tsx`, `layout.tsx` and `globals.css` |
+| `proxy.ts` | Runs before every page: refuses requests without Cloudflare's `x-almanac-origin` header (`lib/origin.ts`) |
 | `components/` | What the pages render: `weekend_list.tsx`, `meet_view.tsx`, `badges.tsx`, `site_header.tsx`, `feedback_link.tsx` (the report link) and `drawings.tsx` (the error pages' line drawings) |
-| `lib/` | Everything else, kept apart from rendering so it can be tested. `pages.ts` turns a request into what a page shows; `api.ts` makes the API client; `meets.ts` reads Meets; `filters.ts` writes ListMeets filters and the list's URLs; `weekends.ts`, `season.ts` and `dates.ts` group meets by weekend and season; `log.ts` writes the logs |
+| `lib/` | Everything else, kept apart from rendering so it can be tested. `pages.ts` turns a request into what a page shows; `api.ts` makes the API client; `meets.ts` reads Meets; `filters.ts` writes ListMeets filters and the list's URLs; `weekends.ts`, `season.ts` and `dates.ts` group meets by weekend and season; `log.ts` writes the logs; `origin.ts` checks the origin header |
 | `tests/` | vitest tests, `<module>.test.ts`, with a fake API in `fake_api.ts` |
 | `scripts/stub_api.mjs` | A stub API for running the site locally ([how](../how-to/contributor/run-the-website-against-a-stub-api.md)) |
 | `Dockerfile` | The website's image, built from the repository's root |

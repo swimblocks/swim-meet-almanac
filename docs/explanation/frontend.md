@@ -37,6 +37,10 @@ A few consequences:
 - **Nothing a visitor types becomes code.** A search is quoted as a CEL string, and each
   filter's value must be one the page offers, so the filter the site sends is always one it
   wrote.
+- **Only Cloudflare reaches it.** The service must take unauthenticated requests, since
+  visitors come through Cloudflare, so Cloudflare adds a secret header to each request it
+  forwards and the site (`proxy.ts`) refuses any request without it. The caching, and any
+  protection Cloudflare gives, can't be gone around through the service's own address.
 - **A visitor's search stays private.** The logs record each API call's path, status and
   time, never its query, and nothing else about the visitor.
 

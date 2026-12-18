@@ -2,8 +2,8 @@
 
 The almanac API's definition: protocol buffers following the AEPs, the OpenAPI document
 generated from them, and the generated Python and TypeScript clients.
-[The API at a glance](../docs/design/0001-initial-design.md#the-api-at-a-glance) describes
-it; the comments in the protos are its reference.
+The comments in the protos are its reference. The [API reference](../docs/reference/api.md)
+gathers the rest, and [Why the API is the way it is](../docs/explanation/api.md) explains it.
 
 This is the first cut, with what the walking skeleton needs (work item 3 of the
 [implementation plan](../docs/design/0001-initial-design.md#implementation-plan)): Sources,
@@ -55,18 +55,5 @@ Edit the protos, then regenerate and commit the result:
 api/generate.sh
 ```
 
-It needs Go, Node and uv, and pins every tool it runs. Before handing off, also run what
-CI runs ([org API CI](https://github.com/swimblocks/.github/blob/main/docs/api-ci.md)), from `api/`:
-
-```sh
-.bin/buf lint
-.bin/buf format --diff --exit-code
-.bin/buf build -o .bin/api.binpb
-.bin/api-linter --config api-linter.yaml --descriptor-set-in .bin/api.binpb -I . \
-  --set-exit-status swimblocks/almanac/v1/*.proto
-npm run --prefix typescript typecheck
-```
-
-and `uv run pytest -q` at the repo root. [`api.yml`](../.github/workflows/api.yml) runs
-these through the org's reusable API workflow, with the breaking-change check against `main`, and fails if the generated files are not
-current.
+It needs Go, Node and uv, and pins every tool it runs. The steps, with the checks CI runs:
+[Change the API and regenerate its clients](../docs/how-to/contributor/regenerate-the-api-clients.md).

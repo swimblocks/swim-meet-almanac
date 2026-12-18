@@ -2,8 +2,10 @@
 
 The almanac's website: Next.js (App Router), rendered on request from the almanac API through
 the generated TypeScript client in [`api/typescript`](../api/typescript), built to the
-[prototypes](../prototypes/README.md). [Frontend](../docs/design/0001-initial-design.md#frontend)
-in 0001 describes it.
+[prototypes](../prototypes/README.md). How it works as built is in [`docs/`](../docs/README.md):
+the [reference](../docs/reference/frontend.md) and the
+[explanation](../docs/explanation/frontend.md); to try it, the
+[tutorial](../docs/tutorials/run-the-website.md).
 
 | Page | Route | Prototype |
 |---|---|---|
@@ -18,7 +20,8 @@ the clubs going and the "club going" filter, the host linked to its club's websi
 
 ```bash
 npm ci
-npm run dev        # needs the variables below
+npm run stub-api   # a stub API with fictional meets, on port 4010
+npm run dev        # needs the variables below: ALMANAC_API_URL=http://localhost:4010 ALMANAC_ID_TOKEN=stub
 npm run lint
 npm run typecheck
 npm test           # vitest: the data shaping, and the pages rendered against a fake API
@@ -52,19 +55,5 @@ publishes it to `FRONTEND_IMAGE` ([the release workflow](../docs/reference/relea
 
 ## Deploying
 
-Outside this repo, the deployment needs:
-
-- **A service running the image**, such as a Cloud Run service, with the variables above. It
-  must allow unauthenticated requests (visitors reach it through Cloudflare), or sit behind a
-  load balancer that does.
-- **The site's identity**: the service's service account. The API must trust its tokens'
-  issuer, accept the audience, and grant it `GetMeet` and `ListMeets` (and later the other
-  read methods) on behalf of `anonymous`.
-- **Cloudflare in front**: a proxied DNS record for the site's hostname pointing at the
-  service (on Cloud Run, a domain mapping or a load balancer with a serverless NEG; the
-  service's own `run.app` hostname won't accept another `Host`). TLS "Full (strict)". The
-  pages send no `Cache-Control`, so Cloudflare doesn't cache them by default; a cache rule
-  for `/` and `/meets/*` with a short edge TTL (a few minutes) takes load off the API, since
-  the data changes at most hourly. Optionally, restrict the service to Cloudflare's
-  addresses or an authenticated origin pull.
-- **A release** publishes a new image; deploying it to the service is the deployment's step.
+What the deployment needs (a service, its identity, Cloudflare in front) is in the
+[playbook](../docs/playbooks/deploy-the-website.md).

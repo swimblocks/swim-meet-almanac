@@ -167,7 +167,7 @@ describe("the not-found and error pages", () => {
   });
 
   it("shows the recall rope, a retry and a way to report it", () => {
-    const html = renderToStaticMarkup(<ErrorPage error={new Error("x")} reset={() => {}} />);
+    const html = renderToStaticMarkup(<ErrorPage error={new Error("x")} retry={() => {}} />);
     expect(html).toContain("Uh-oh, drop the recall rope!");
     expect(html).toContain("Try again");
     expect(html).toContain("issues/new?");

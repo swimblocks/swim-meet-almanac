@@ -44,12 +44,10 @@ SwimRankings ID. Each identifier names its system, after FHIR's Identifier type.
 systems are URIs that need not resolve, and so are the almanac's:
 `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`.
 
-The first cut named them as URNs, such as `urn:almanac.swimblocks.org:swimming-ca-meet`.
-Those aren't valid: RFC 8141 allows letters, digits and hyphens in a URN's namespace, not the
-dots of a domain, and a valid URN namespace would have to be registered. An HTTPS URI under a
-domain the almanac owns is valid, unique without any registry, and what FHIR does, so anyone
-who has used FHIR reads it at once. It was settled before any collector stored identifiers,
-since they are what Meets are matched on.
+Why not URNs: a URN's namespace may hold only letters, digits and hyphens (RFC 8141), so
+the almanac's domain can't be one, and any other namespace would have to be registered. An
+HTTPS URI under a domain the almanac owns is valid, unique without any registry, and what
+FHIR does, so anyone who has used FHIR reads it at once.
 
 The system is the almanac's name for the system, not the issuer's site, so it stays the
 same if swimming.ca moves its meet pages.

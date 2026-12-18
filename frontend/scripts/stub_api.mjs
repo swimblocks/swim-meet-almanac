@@ -13,10 +13,9 @@ const PORT = Number(process.env.PORT ?? 4010);
 const SWIMMING_CA_MEET = "https://almanac.swimblocks.org/identifiers/swimming-ca-meet";
 const DAY = 86_400_000;
 
-// Today in Toronto, the almanac's home, as the site reckons it: a Date at midnight UTC.
-const TODAY = new Date(
-  `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date())}T00:00:00Z`,
-);
+// Today's calendar date on this machine, at midnight UTC so day arithmetic stays whole days.
+const now = new Date();
+const TODAY = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
 // `YYYY-MM-DD` for the day `days` from today.
 function isoFromToday(days) {
@@ -34,6 +33,7 @@ function slugify(text) {
 
 // The Saturday `weeks` weekends from this one, as days from today. This weekend's Saturday is
 // the coming one, or yesterday on a Sunday, as the site groups weekends (lib/weekends.ts).
+// The stub's meets are made up, so a weekend's shift around midnight wouldn't matter.
 function saturday(weeks) {
   const weekday = TODAY.getUTCDay();
   return (weekday === 0 ? -1 : 6 - weekday) + 7 * weeks;

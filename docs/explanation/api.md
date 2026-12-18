@@ -40,26 +40,23 @@ people can come later without changing the API: it adds end users other than `an
 ## Identifier systems are HTTPS URIs
 
 A meet is known elsewhere by identifiers: its swimming.ca meet ID, its sanction number, its
-SwimRankings ID. Each identifier names its system, after FHIR's Identifier type. FHIR's own
-systems are URIs that need not resolve, and so are the almanac's:
+SwimRankings ID. Each identifier, after FHIR's Identifier type, names the system it belongs
+to as a URI that need not resolve, such as
 `https://almanac.swimblocks.org/identifiers/swimming-ca-meet`.
 
 Why not URNs: a URN's namespace may hold only letters, digits and hyphens (RFC 8141), so
 the almanac's domain can't be one, and any other namespace would have to be registered. An
-HTTPS URI under a domain the almanac owns is valid, unique without any registry, and what
-FHIR does, so anyone who has used FHIR reads it at once.
+HTTPS URI under a domain the almanac owns is valid and unique without any registry.
 
 The system is the almanac's name for the system, not the issuer's site, so it stays the
 same if swimming.ca moves its meet pages.
 
-## `CANONICAL` and `TEMPORARY`, not `OFFICIAL`
+## `CANONICAL`, not `OFFICIAL`
 
-`Identifier.Use` follows FHIR's `use` codes with two changes. FHIR calls the identifier the
-issuer considers canonical `official`. In swimming an official is a person (a referee, a
-starter, a stroke judge), and "official" also says a meet package or page is the
-sanctioned one, as on the website's "Official page on swimming.ca" link. So the word is
-reserved for those meanings, and the enum says `CANONICAL`; its comment notes that it is
-FHIR's `official`. FHIR's `temp` is spelled out as `TEMPORARY`.
+`Identifier.Use` says how an identifier is used. The identifier its issuer considers the
+real one is `CANONICAL`. In swimming an official is a person (a referee, a starter, a stroke
+judge), and "official" also says a meet package or page is the sanctioned one, as on the
+website's "Official page on swimming.ca" link. So the API keeps the word for those meanings.
 
 ## A Snapshot is the whole picture
 

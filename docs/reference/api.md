@@ -79,7 +79,7 @@ expiry.
 
 ## Identifiers
 
-`Identifier` is `{system, value, use}`, after FHIR's Identifier type. It is on an
+`Identifier` is `{system, value, use}`. It is on an
 `ActivityData`, as the Source shows it, and on a `Meet`.
 
 | System | What its values are |
@@ -91,14 +91,14 @@ expiry.
 A system names the system and need not resolve. A new system is a new URI under
 `https://almanac.swimblocks.org/identifiers/`, added to `Identifier.system`'s comment.
 
-| `Identifier.Use` | Meaning | FHIR's |
-|---|---|---|
-| `USE_UNSPECIFIED` | Not known | |
-| `USUAL` | The identifier most often used | `usual` |
-| `CANONICAL` | The identifier the issuer considers canonical | `official` |
-| `TEMPORARY` | An identifier for a limited time | `temp` |
-| `SECONDARY` | Another identifier | `secondary` |
-| `OLD` | An identifier no longer in use | `old` |
+| `Identifier.Use` | Meaning |
+|---|---|
+| `USE_UNSPECIFIED` | Not known |
+| `USUAL` | The identifier most often used |
+| `CANONICAL` | The identifier the issuer considers canonical |
+| `TEMPORARY` | An identifier for a limited time |
+| `SECONDARY` | Another identifier |
+| `OLD` | An identifier no longer in use |
 
 ## Limits and lifetimes
 

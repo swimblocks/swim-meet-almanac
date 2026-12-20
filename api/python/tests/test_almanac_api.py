@@ -16,9 +16,11 @@ import almanac_api
 
 
 class _Servicer(almanac_service_pb2_grpc.AlmanacServiceServicer):
-    # Echoes the call's metadata in display_name, as "<authorization> for <end user>".
+    # Echoes the call's metadata in display_name, as "<authorization> for <end user>", after
+    # checking that Cloud Run's header carries the same token.
     def GetSource(self, request, context):
         metadata = dict(context.invocation_metadata())
+        assert metadata["x-serverless-authorization"] == metadata["authorization"]
         return source_pb2.Source(
             path=request.path,
             display_name=f"{metadata['authorization']} for {metadata.get(almanac_api.END_USER_METADATA_KEY)}",

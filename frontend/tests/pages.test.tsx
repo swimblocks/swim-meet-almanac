@@ -18,6 +18,7 @@ describe("the weekend list", () => {
     await weekendPage(api, {}, NOW);
     const request = requests[0];
     expect(request.headers.get("authorization")).toBe("Bearer id-token");
+    expect(request.headers.get("x-serverless-authorization")).toBe("Bearer id-token");
     expect(request.headers.get("almanac-end-user")).toBe("anonymous");
     expect(new URL(request.url).searchParams.get("filter")).toBe(
       'start_date >= "2026-09-01" && start_date <= "2027-08-31"',

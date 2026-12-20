@@ -42,7 +42,7 @@ out. A filter outside that subset is `INVALID_ARGUMENT`.
 |---|---|
 | gRPC | Service `swimblocks.almanac.v1.AlmanacService` |
 | HTTP/JSON | Paths under `/v1/`, as in the OpenAPI document. JSON field names are the proto names, in snake_case |
-| Token | An OpenID Connect ID token on every call, reads included: `Authorization: Bearer <token>` (gRPC metadata `authorization`). The service trusts a configured list of issuers, each with the audience it must name, and knows a caller by its token's issuer and subject |
+| Token | An OpenID Connect ID token on every call, reads included: `Authorization: Bearer <token>` (gRPC metadata `authorization`). The service trusts a configured list of issuers, each with the audience it must name, and knows a caller by its token's issuer and subject. The generated clients also send the token as `X-Serverless-Authorization`, so a service behind Cloud Run's IAM check gets `Authorization` with its signature intact |
 | Grant | Each call needs a grant for that caller, that method and that resource |
 | End user | A caller acting for someone else names them in the `almanac-end-user` header (gRPC metadata of the same name). Only a caller granted to act for others may. `anonymous` is the end user who may read everything |
 

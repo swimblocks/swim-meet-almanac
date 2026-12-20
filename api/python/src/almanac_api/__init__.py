@@ -3,7 +3,8 @@
 The messages and the gRPC stub are generated from the API's protos, in the packages
 ``swimblocks.almanac.v1`` (the API) and ``aep.api`` (AEP's ``Operation``). This module adds
 :func:`connect`, which opens a channel that sends an OpenID Connect ID token, and optionally
-an end user, with every call.
+an end user, with every call. The token goes in both ``authorization`` and
+``x-serverless-authorization``, for a service behind Cloud Run's IAM check.
 """
 
 from collections.abc import Callable
@@ -15,6 +16,11 @@ __all__ = ["END_USER_METADATA_KEY", "AlmanacServiceStub", "connect"]
 
 # The metadata key naming the end user a caller acts for.
 END_USER_METADATA_KEY = "almanac-end-user"
+
+# Where Cloud Run's own IAM check looks first. Given the token there, Cloud Run checks it and
+# passes `authorization` on intact, so the service can verify the token's signature itself;
+# with `authorization` alone, Cloud Run strips the signature.
+SERVERLESS_AUTHORIZATION_METADATA_KEY = "x-serverless-authorization"
 
 
 class _TokenAuth(grpc.AuthMetadataPlugin):
@@ -28,7 +34,11 @@ class _TokenAuth(grpc.AuthMetadataPlugin):
         callback: grpc.AuthMetadataPluginCallback,
     ) -> None:
         try:
-            metadata = [("authorization", f"Bearer {self._id_token()}")]
+            bearer = f"Bearer {self._id_token()}"
+            metadata = [
+                ("authorization", bearer),
+                (SERVERLESS_AUTHORIZATION_METADATA_KEY, bearer),
+            ]
             if self._end_user is not None:
                 metadata.append((END_USER_METADATA_KEY, self._end_user))
         except Exception as error:  # passed to gRPC, which fails the call with it

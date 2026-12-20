@@ -16,12 +16,15 @@ import almanac_api
 
 
 class _Servicer(almanac_service_pb2_grpc.AlmanacServiceServicer):
-    # Echoes the call's metadata in display_name, as "<authorization> for <end user>".
+    # Echoes the call's metadata in display_name, as
+    # "<authorization> / <x-serverless-authorization> for <end user>".
     def GetSource(self, request, context):
         metadata = dict(context.invocation_metadata())
+        serverless = metadata.get(almanac_api.SERVERLESS_AUTHORIZATION_METADATA_KEY)
+        end_user = metadata.get(almanac_api.END_USER_METADATA_KEY)
         return source_pb2.Source(
             path=request.path,
-            display_name=f"{metadata['authorization']} for {metadata.get(almanac_api.END_USER_METADATA_KEY)}",
+            display_name=f"{metadata['authorization']} / {serverless} for {end_user}",
         )
 
 
@@ -45,7 +48,7 @@ def test_connect_sends_token_and_end_user(server_address):
     with channel:
         source = stub.GetSource(almanac_service_pb2.GetSourceRequest(path="sources/row"))
     assert source.path == "sources/row"
-    assert source.display_name == "Bearer token-1 for anonymous"
+    assert source.display_name == "Bearer token-1 / Bearer token-1 for anonymous"
 
 
 def test_connect_without_end_user_sends_token_only(server_address):
@@ -56,7 +59,7 @@ def test_connect_without_end_user_sends_token_only(server_address):
     )
     with channel:
         source = stub.GetSource(almanac_service_pb2.GetSourceRequest(path="sources/row"))
-    assert source.display_name == "Bearer token-2 for None"
+    assert source.display_name == "Bearer token-2 / Bearer token-2 for None"
 
 
 def test_snapshot_json_uses_proto_field_names():

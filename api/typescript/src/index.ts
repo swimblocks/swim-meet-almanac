@@ -18,6 +18,11 @@ export type Operation = Schemas["aep.api.Operation"];
 // The header naming the end user a caller acts for.
 export const END_USER_HEADER = "almanac-end-user";
 
+// Where Cloud Run's own IAM check looks first. Given the token there, Cloud Run checks it and
+// passes Authorization on intact, so the service can verify the token's signature itself;
+// with Authorization alone, Cloud Run strips the signature.
+export const SERVERLESS_AUTHORIZATION_HEADER = "X-Serverless-Authorization";
+
 export interface AlmanacClientOptions {
   // Where the API is served, up to but not including `/v1/`, such as
   // `https://almanac.example.org`.
@@ -37,7 +42,9 @@ export function createAlmanacClient(options: AlmanacClientOptions): Client<paths
   const client = createClient<paths>({ baseUrl: options.baseUrl, fetch: options.fetch });
   const auth: Middleware = {
     async onRequest({ request }) {
-      request.headers.set("Authorization", `Bearer ${await options.idToken()}`);
+      const bearer = `Bearer ${await options.idToken()}`;
+      request.headers.set("Authorization", bearer);
+      request.headers.set(SERVERLESS_AUTHORIZATION_HEADER, bearer);
       if (options.endUser !== undefined) {
         request.headers.set(END_USER_HEADER, options.endUser);
       }
